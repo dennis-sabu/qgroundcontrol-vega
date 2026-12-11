@@ -70,7 +70,7 @@ The QML AOT cache is enabled. A small GPS QML compatibility fix (`GPSReceiverSer
 
 ## Known Limitations
 
-- **RAM-Only VEGA Parameters**: All 52 VEGA ARIES parameters currently live in volatile firmware RAM and reset to firmware defaults on reboot or power cycle.
+- **RAM-Only VEGA Parameters**: All 105 VEGA ARIES parameters currently live in volatile firmware RAM and reset to firmware defaults on reboot or power cycle. PID and mixer parameters are visible but read-only because this firmware build has no active flight-control or motor-output path.
 - **Firmware Capability Boundaries**: Arming, flight mode switching, motor/ESC test outputs, non-volatile flash parameter storage, runtime MAVLink sensor/radio calibration, geofence, RTL, and onboard mission execution are not implemented in the current `ARIES020` firmware and remain intentionally disabled in the UI.
 - **Unsigned Installer**: No Authenticode code-signing certificate is applied in this release.
 - **Elevated Verification Scope**: The installer requests administrator privileges. The default Program Files/UAC installation and elevated uninstallation could not be run unattended in the non-elevated build shell; they remain an interactive end-user test.

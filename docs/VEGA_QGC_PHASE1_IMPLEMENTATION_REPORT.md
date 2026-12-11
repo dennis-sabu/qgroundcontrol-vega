@@ -1,5 +1,7 @@
 # VEGA ARIES — QGroundControl Phase 1 Implementation Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 **Date**: 2026-12-08
 **Branch**: `master` (based on `2f9ad436085d4874adbd391259c110fc16aa6cbf`)
 **Build Preset**: `Windows-debug` (Qt `6.12.0` MSVC 2022 x64, VS 2026 / MSVC `14.51.36231`, CMake `4.4.2`, Ninja, `QGC_ENABLE_WERROR=ON`)

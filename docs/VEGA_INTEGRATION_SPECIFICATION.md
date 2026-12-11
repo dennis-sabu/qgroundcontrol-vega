@@ -37,7 +37,7 @@ QGroundControl integrates VEGA ARIES while preserving `MAV_AUTOPILOT_GENERIC` an
 
 ## 2. Firmware Parameter Metadata (`VEGAParameterFactMetaData.json`)
 
-Embedded under `:/FirmwarePlugin/VEGA/VEGAParameterFactMetaData.json` and loaded by `VEGAParameterMetaData`, defining all **52 RAM-only `Int32` parameters** from firmware `comms/sensor_compat.c` and `comms/frame_config.h`:
+Embedded under `:/FirmwarePlugin/VEGA/VEGAParameterFactMetaData.json` and loaded by `VEGAParameterMetaData`, defining all **105 RAM-only `Int32` parameters** from firmware `comms/sensor_compat.c`:
 
 - **Frame parameters (Phase 1 primary focus, volatile RAM-only)**:
   - `FRAME_CLASS`: `Int32`, default `1` (`1: Quad`)
@@ -48,6 +48,8 @@ Embedded under `:/FirmwarePlugin/VEGA/VEGAParameterFactMetaData.json` and loaded
   - IMU filter/limit/health parameters (`IMU_ACC_*`, `IMU_GYR_*`, `IMU_TMP_ALPHA`, `IMU_WARMUP`, `IMU_BAD_MAX`)
   - Barometer filter/limit/health parameters (`BARO_P_*`, `BARO_T_ALPHA`, `BARO_MIN_PA`, `BARO_MAX_PA`, `BARO_MAX_STEP_PA`, `BARO_WARMUP`, `BARO_BAD_MAX`)
   - Board/runtime timing/peripheral constants (`SYS_CLK_HZ`, `PERIPH_CLK_HZ`, `CONSOLE_BAUD`, `MAVLINK_*`, `RC_*`, `GNSS_*`, `I2C_*`, `LED_*`, `LOOP_PERIOD_US`, `BARO_POLL_MS`, `ADC_POLL_MS`, `HEALTH_POLL_MS`, `IMU_CAL_SAMPLES`, `BARO_CAL_SAMPLES`, `GNSS_POLL_BYTES`)
+  - IMU hardware settings, attitude-estimator bounds, GNSS thresholds, battery limits, CPU/temperature/memory/stack thresholds, and MAVLink/RC capability flags
+  - PID and mixer parameters are catalogued but shown read-only because the current firmware has no active PID flight-control or motor-output path
 
 Because `CAL_VOLATILE == 1` (and firmware has no non-volatile flash parameter storage yet), parameters reset to defaults across board reboots.
 
@@ -67,7 +69,7 @@ Because `CAL_VOLATILE == 1` (and firmware has no non-volatile flash parameter st
 | :--- | :--- | :--- |
 | Connection | `Vehicle` link & heartbeat state | `Connected` when connected (`Unknown` / disconnected otherwise) |
 | Firmware Identity | `AUTOPILOT_VERSION` (`gitHash`, `firmwareMajor/Minor/PatchVersion`) | `Available` when confirmed (`ARIES020`, `0.2.0`) |
-| Parameter Protocol | `ParameterManager::parametersReady()`, param count, `CAL_VOLATILE` | `Available` (`52` params, RAM-only volatile flag reported) |
+| Parameter Protocol | `ParameterManager::parametersReady()`, param count, `CAL_VOLATILE` | `Available` (`105` params, RAM-only volatile flag reported) |
 | Frame Configuration | `FRAME_CLASS` & `FRAME_TYPE` facts | Metadata `Available` (`Quad (1)`, `Plus (0)` / `X (1)`); operational mixer `NotYetVerified` |
 | IMU (Gyro / Accel) | `SYS_STATUS` `3D_GYRO \| 3D_ACCEL` present/enabled/health bits | `Available` when healthy bits reported; `NotDetected` / `Unknown` otherwise |
 | Barometer | `SYS_STATUS` `ABSOLUTE_PRESSURE` present/enabled/health bits | `Available` when healthy; `NotDetected` / `Unknown` otherwise |
@@ -111,5 +113,5 @@ Activated inside `src/Vehicle/VehicleSetup/VehicleConfigView.qml` exclusively wh
 7. **Motors** (`VEGAMotorsPage.qml`) — Actuator/ESC capability notice (motor test safely withheld)
 8. **Safety** (`VEGASafetyPage.qml`) — Live `HEARTBEAT.system_status` and `sys_health` metrics (`SYS_HLTH`, `CPU_PCT`, `CPU_PEAK`, `RAM_PCT`, `STK_PEAK`, `TMP_BRD`, `LOOP_HZ`, task timings), bounded `STATUSTEXT` diagnostic log with Clear action, and disabled unsupported arming/failsafe/RTL controls
 9. **Tuning** (`VEGATuningPage.qml`) — PID/filter tuning placeholder & parameter exposure state
-10. **Parameters** (`VEGAParametersPage.qml`) — Full 52-parameter split browser/editor (`VEGAParameterController`), search & multi-axis filters (Category/Group, Type, Writable/Read-Only, State), discrete enum selector & signed `Int32` draft editor, validation, `Apply to RAM` / `Revert` / `Retry`, and permanent RAM-only storage warning
+10. **Parameters** (`VEGAParametersPage.qml`) — Full 105-parameter split browser/editor (`VEGAParameterController`), search & multi-axis filters (Category/Group, Type, Writable/Read-Only, State), discrete enum selector & signed `Int32` draft editor, validation, `Apply to RAM` / `Revert` / `Retry`, and permanent RAM-only storage warning
 11. **Firmware** (`VEGAFirmwarePage.qml`) — Verified `ARIES020` / `0.2.0` identity, `MAV_AUTOPILOT_GENERIC`, advertised capabilities, XMODEM-CRC bootloader note

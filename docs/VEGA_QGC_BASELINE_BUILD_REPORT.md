@@ -1,5 +1,7 @@
 # VEGA ARIES QGroundControl — Stock Baseline Build & Verification Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 Date: 2026-12-08
 QGC Repository: `C:\dev\qgc\qgroundcontrol-vega`
 VEGA Firmware Repository (read-only): `C:\dev\vega-aries-firmware-nidar-2026`

@@ -1,5 +1,7 @@
 # VEGA ARIES — Phase 3 Implementation Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 **Repository**: `C:\dev\qgc\qgroundcontrol-vega` (branch `master`)
 **Reference Firmware (Read-Only)**: `C:\dev\vega-aries-firmware-nidar-2026` (`HEAD afaae987287a86a3068e990573388fc1c58900c7`)
 **Phase 3 Status**: Implementation and software verification complete.

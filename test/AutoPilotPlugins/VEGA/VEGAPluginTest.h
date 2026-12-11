@@ -2,7 +2,7 @@
 
 #include "BaseClasses/VehicleTestManualConnect.h"
 
-/// Tests for VEGA ARIES firmware identification, 52-parameter metadata/MockLink consistency,
+/// Tests for VEGA ARIES firmware identification, 105-parameter metadata/MockLink consistency,
 /// scoped float-encoded Int32 wire codec, parameter lifecycle/fault handling, RAM-only reboot
 /// semantics, and frame configuration.
 class VEGAPluginTest : public VehicleTestManualConnect

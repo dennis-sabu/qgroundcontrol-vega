@@ -1,5 +1,7 @@
 # VEGA ARIES — QGroundControl Phase 2 Implementation Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 **Date**: 2026-12-08
 **Status**: **COMPLETE — Verified Build, Unit/UI Tests, Regressions, Boot Check, and Independent Audit Passed**
 **Swarm Verification References**: Builder `#12`, `#15`, `#18`; Independent Auditor `#16`

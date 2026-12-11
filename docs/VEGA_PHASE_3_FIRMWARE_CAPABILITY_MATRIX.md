@@ -5,6 +5,10 @@
 **Pre-Existing Local Firmware Workspace State**: `M Makefile`, `M app/main.c`, `M comms/mavlink_usb.{c,h}`, `M comms/sensor_compat.{c,h}`, `M feature_status.md`, `M tests/unit_tests.c`; `?? comms/frame_config.{c,h}` (unmodified by QGC work)
 **Authoritative Verification Source**: Cross-verified directly against firmware source files (`app/main.c`, `comms/mavlink_usb.{c,h}`, `comms/sensor_compat.{c,h}`, `comms/frame_config.{c,h}`, `comms/sbus_rx.{c,h}`, `sbus/*`, `common/board.h`, `drivers/drv_adc.c`, `sensors/mag.c`, `health/power_mon.{c,h}`, `health/sys_health.{c,h}`).
 
+> Historical snapshot for firmware commit `afaae987287a86a3068e990573388fc1c58900c7`. The current firmware
+> catalog has 105 parameters; the QGC metadata, MockLink fixture, and tests are updated to that catalog in
+> `VEGA_QGC_CLONE_VERIFICATION.md`.
+
 ---
 
 ## 1. Vehicle Identity & MAVLink Transport

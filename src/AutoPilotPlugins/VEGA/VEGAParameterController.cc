@@ -492,7 +492,7 @@ void VEGAParameterController::refreshParameters()
         _refreshPendingNames.insert(entry->_name);
     }
     _refreshCycleActive = true;
-    _readStatusMessage = tr("Requesting all 52 parameters from VEGA ARIES RAM...");
+    _readStatusMessage = tr("Requesting all %1 parameters from VEGA ARIES RAM...").arg(_entries.size());
     emit stateChanged();
 
     paramMgr->refreshAllParameters(static_cast<uint8_t>(_defaultComponentId()));

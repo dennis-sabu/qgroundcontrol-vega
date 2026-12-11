@@ -13,7 +13,7 @@ class Vehicle;
 
 /// FirmwarePlugin implementation for confirmed VEGA ARIES vehicles.
 /// Preserves MAV_AUTOPILOT_GENERIC identity, exposes truthful firmware capabilities,
-/// binds the 52 VEGA parameter metadata definitions, and provides scoped MAVLink
+/// binds the 105 VEGA parameter metadata definitions, and provides scoped MAVLink
 /// float-encoded Int32 parameter wire conversion.
 class VEGAFirmwarePlugin : public FirmwarePlugin
 {

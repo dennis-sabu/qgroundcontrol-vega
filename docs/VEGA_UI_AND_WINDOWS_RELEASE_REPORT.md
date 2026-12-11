@@ -1,5 +1,7 @@
 # VEGA ARIES QGroundControl — Native UI Refinement and Windows Release Report
 
+> **Historical snapshot (superseded):** describes the 52-parameter catalog at the time of writing. Current firmware and QGC expose 105 parameters; see ../VEGA_QGC_CLONE_VERIFICATION.md.
+
 ## 1. Summary
 
 The VEGA ARIES Vehicle Setup experience has been refined to use stock QGroundControl controls, palette tokens and navigation behaviour instead of a separate VEGA design language. All 13 setup pages remain available, every technical value and firmware warning is preserved, and the navigation rail now behaves like Analyze Tools.

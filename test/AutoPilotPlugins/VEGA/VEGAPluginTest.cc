@@ -67,7 +67,7 @@ struct FirmwareParamTruth
 
 // Independent ground-truth mirror of VEGA ARIES firmware tables
 // (comms/sensor_compat.c, common/board.h, sensors/sensor_filter.h, comms/frame_config.h).
-constexpr std::array<FirmwareParamTruth, 52> kFirmwareParamTruth = {{
+constexpr std::array<FirmwareParamTruth, 105> kFirmwareParamTruth = {{
     {0, "GYRO_BIAS_X_MDPS", 0, -250000, 250000, false},
     {1, "GYRO_BIAS_Y_MDPS", 0, -250000, 250000, false},
     {2, "GYRO_BIAS_Z_MDPS", 0, -250000, 250000, false},
@@ -104,7 +104,7 @@ constexpr std::array<FirmwareParamTruth, 52> kFirmwareParamTruth = {{
     {33, "MAVLINK_BAUD", 115200, 115200, 115200, true},
     {34, "RC_UART", 2, 2, 2, true},
     {35, "RC_BAUD", 57600, 57600, 57600, true},
-    {36, "RC_ENABLE", 1, 1, 1, true},
+    {36, "RC_ENABLE", 0, 0, 0, true},
     {37, "GNSS_UART", 1, 1, 1, true},
     {38, "GNSS_BAUD", 9600, 9600, 9600, true},
     {39, "I2C_BUS", 1, 1, 1, true},
@@ -120,7 +120,66 @@ constexpr std::array<FirmwareParamTruth, 52> kFirmwareParamTruth = {{
     {49, "GNSS_POLL_BYTES", 256, 256, 256, true},
     {50, "FRAME_CLASS", 1, 1, 1, false},
     {51, "FRAME_TYPE", 1, 0, 1, false},
+    {52, "IMU_POLL_MS", 20, 5, 100, false},
+    {53, "IMU_ERR_BACKOFF", 100, 10, 1000, false},
+    {54, "IMU_DLPF_CFG", 0, 0, 6, false},
+    {55, "IMU_GYRO_FSR", 0, 0, 3, false},
+    {56, "IMU_ACCEL_FSR", 0, 0, 3, false},
+    {57, "IMU_SMPLRT_DIV", 7, 0, 255, false},
+    {58, "ATT_KP_MP", 1000, 0, 10000, false},
+    {59, "ATT_KI_MP", 100, 0, 5000, false},
+    {60, "ATT_ACC_MIN_MG", 700, 100, 950, false},
+    {61, "ATT_ACC_MAX_MG", 1300, 1050, 3000, false},
+    {62, "ATT_INT_MRAD", 250, 0, 2000, false},
+    {63, "ATT_MAX_GYR_DPS", 300, 50, 2500, false},
+    {64, "ATT_MAX_ACC_G", 4, 2, 20, false},
+    {65, "GNSS_ACT_TO_MS", 5000, 500, 30000, false},
+    {66, "GNSS_STALE_MS", 3000, 500, 30000, false},
+    {67, "GNSS_MIN_SATS", 0, 0, 30, false},
+    {68, "GNSS_MAX_HDOP", 0, 0, 9999, false},
+    {69, "BATT_ADC_FS_MV", 13200, 3300, 33000, false},
+    {70, "BATT_PRES_MV", 500, 0, 5000, false},
+    {71, "BATT_WARN_LO_MV", 10500, 3000, 28000, false},
+    {72, "BATT_CRIT_LO_MV", 9900, 3000, 28000, false},
+    {73, "BATT_WARN_HI_MV", 12750, 3300, 33000, false},
+    {74, "BATT_CRIT_HI_MV", 13050, 3300, 33000, false},
+    {75, "BATT_MAX_DV_MV", 400, 0, 5000, false},
+    {76, "BATT_RIPPLE_MV", 600, 0, 5000, false},
+    {77, "CPU_WARN_PM", 750, 100, 990, false},
+    {78, "CPU_CRIT_PM", 900, 100, 1000, false},
+    {79, "TEMP_WARN_HI_C", 6500, 0, 12000, false},
+    {80, "TEMP_CRIT_HI_C", 8000, 0, 12500, false},
+    {81, "TEMP_WARN_LO_C", 500, -4000, 5000, false},
+    {82, "TEMP_CRIT_LO_C", 0, -4000, 5000, false},
+    {83, "MEM_WARN_PM", 800, 100, 990, false},
+    {84, "MEM_CRIT_PM", 920, 100, 1000, false},
+    {85, "STK_WARN_PM", 750, 100, 990, false},
+    {86, "STK_CRIT_PM", 900, 100, 1000, false},
+    {87, "LOOP_CRIT_MISS", 10, 1, 1000, false},
+    {88, "PID_ROLL_KP_MP", 0, 0, 50000, false},
+    {89, "PID_ROLL_KI_MP", 0, 0, 50000, false},
+    {90, "PID_ROLL_KD_MP", 0, 0, 50000, false},
+    {91, "PID_PITCH_KP_MP", 0, 0, 50000, false},
+    {92, "PID_PITCH_KI_MP", 0, 0, 50000, false},
+    {93, "PID_PITCH_KD_MP", 0, 0, 50000, false},
+    {94, "PID_YAW_KP_MP", 0, 0, 50000, false},
+    {95, "PID_YAW_KI_MP", 0, 0, 50000, false},
+    {96, "PID_YAW_KD_MP", 0, 0, 50000, false},
+    {97, "MIX_IDLE_US", 1000, 900, 1200, false},
+    {98, "MIX_MIN_US", 1100, 1000, 1400, false},
+    {99, "MIX_MAX_US", 1900, 1500, 2100, false},
+    {100, "MAV_SYS_ID", 1, 1, 1, true},
+    {101, "MAV_COMP_ID", 1, 1, 1, true},
+    {102, "MAV_MAX_PAYLOAD", 64, 64, 64, true},
+    {103, "PWM_OPERATIONAL", 0, 0, 0, true},
+    {104, "RC_PROTO_CAP", 0, 0, 0, true},
 }};
+
+bool isReadOnlyInVegaUi(const FirmwareParamTruth& truth)
+{
+    const QString name = QString::fromLatin1(truth.name);
+    return truth.readOnly || name.startsWith(QStringLiteral("PID_")) || name.startsWith(QStringLiteral("MIX_"));
+}
 
 float makeRawFloatBitsFromInt32(qint32 intBits)
 {
@@ -202,7 +261,7 @@ void VEGAPluginTest::_testVegaAriesIdentificationAndCapabilities()
     QVERIFY(autoPilot != nullptr);
     QCOMPARE(autoPilot->vehicleComponents().size(), 8);
 
-    // Verify 52 VEGA INT32 parameters and metadata enum decoding
+    // Verify all 105 VEGA INT32 parameters and metadata enum decoding
     ParameterManager* const paramMgr = _vehicle->parameterManager();
     QVERIFY(paramMgr->parametersReady());
     Fact* const frameClassFact =
@@ -228,7 +287,7 @@ void VEGAPluginTest::_testVegaAriesIdentificationAndCapabilities()
     QCOMPARE(caps->firmwareVersionString(), QStringLiteral("0.2.0"));
 
     QCOMPARE(caps->parametersState(), VEGACapabilityModel::CapabilityState::Available);
-    QCOMPARE(caps->parameterCount(), 52);
+    QCOMPARE(caps->parameterCount(), 105);
     QCOMPARE(caps->parametersVolatile(), true);
 
     QCOMPARE(caps->frameParamState(), VEGACapabilityModel::CapabilityState::Available);
@@ -280,7 +339,7 @@ void VEGAPluginTest::_testParameterMetadataAndMockLinkConsistency()
         QCOMPARE(static_cast<qint32>(obj.value(QStringLiteral("default")).toInteger()), truth.defaultValue);
         QCOMPARE(static_cast<qint32>(obj.value(QStringLiteral("min")).toInteger()), truth.minValue);
         QCOMPARE(static_cast<qint32>(obj.value(QStringLiteral("max")).toInteger()), truth.maxValue);
-        QCOMPARE(obj.value(QStringLiteral("readOnly")).toBool(), truth.readOnly);
+        QCOMPARE(obj.value(QStringLiteral("readOnly")).toBool(), isReadOnlyInVegaUi(truth));
         QVERIFY(!obj.contains(QStringLiteral("volatile")) || obj.value(QStringLiteral("volatile")).toBool());
     }
 
@@ -316,8 +375,8 @@ void VEGAPluginTest::_testParameterMetadataAndMockLinkConsistency()
     QVERIFY(autoPilot);
     VEGAParameterController* const ctrl = autoPilot->parameterController();
     QVERIFY(ctrl);
-    QCOMPARE(ctrl->expectedCount(), 52);
-    QCOMPARE(ctrl->loadedCount(), 52);
+    QCOMPARE(ctrl->expectedCount(), 105);
+    QCOMPARE(ctrl->loadedCount(), 105);
     QCOMPARE(ctrl->missingCount(), 0);
     QCOMPARE(ctrl->readState(), VEGAParameterController::ReadState::Loaded);
 
@@ -332,13 +391,13 @@ void VEGAPluginTest::_testParameterMetadataAndMockLinkConsistency()
         QCOMPARE(entry->defaultValue(), truth.defaultValue);
         QCOMPARE(entry->minValue(), truth.minValue);
         QCOMPARE(entry->maxValue(), truth.maxValue);
-        QCOMPARE(entry->readOnly(), truth.readOnly);
+        QCOMPARE(entry->readOnly(), isReadOnlyInVegaUi(truth));
 
         Fact* const fact = paramMgr->getParameter(ParameterManager::defaultComponentId, name);
         QVERIFY(fact != nullptr);
         QCOMPARE(fact->type(), FactMetaData::valueTypeInt32);
         QCOMPARE(fact->rawValue().toInt(), truth.defaultValue);
-        QCOMPARE(fact->metaData()->readOnly(), truth.readOnly);
+        QCOMPARE(fact->metaData()->readOnly(), isReadOnlyInVegaUi(truth));
     }
 
     // Verify discrete enum metadata ("values") and confirmedDisplayValue formatting
@@ -398,7 +457,7 @@ void VEGAPluginTest::_testWireEncodingAndDecoding()
         // Build incoming PARAM_VALUE as real firmware transmits it (IEEE754 float in payload, MAV_PARAM_TYPE_INT32)
         mavlink_message_t incomingMsg{};
         (void) mavlink_msg_param_value_pack_chan(1, MAV_COMP_ID_AUTOPILOT1, 0, &incomingMsg, "SYS_CLK_HZ",
-                                                 vec.expectedWireFloat, MAV_PARAM_TYPE_INT32, 52, 29);
+                                                 vec.expectedWireFloat, MAV_PARAM_TYPE_INT32, 105, 29);
         QVERIFY(VEGAFirmwarePlugin::convertIncomingParamValueMessage(&incomingMsg, MAV_COMP_ID_AUTOPILOT1));
 
         mavlink_param_value_t adaptedIn{};
@@ -437,7 +496,7 @@ void VEGAPluginTest::_testWireEncodingAndDecoding()
     // Incoming invalid float-encoded PARAM_VALUE returns false and ignores REAL32 messages
     mavlink_message_t badIncoming{};
     (void) mavlink_msg_param_value_pack_chan(1, MAV_COMP_ID_AUTOPILOT1, 0, &badIncoming, "BARO_POLL_MS", 1.5f,
-                                             MAV_PARAM_TYPE_INT32, 52, 44);
+                                             MAV_PARAM_TYPE_INT32, 105, 44);
     ignoreLogMessage("FirmwarePlugin.VEGAFirmwarePlugin", QtWarningMsg,
                      QRegularExpression(QStringLiteral("Rejected non-exact VEGA float-encoded Int32")));
     QVERIFY(!VEGAFirmwarePlugin::convertIncomingParamValueMessage(&badIncoming, MAV_COMP_ID_AUTOPILOT1));
@@ -464,7 +523,7 @@ void VEGAPluginTest::_testParameterReadLifecycleAndFaults()
     QCOMPARE(ctrl->readState(), VEGAParameterController::ReadState::Loading);
 
     QTRY_COMPARE_WITH_TIMEOUT(ctrl->readState(), VEGAParameterController::ReadState::Loaded, TestTimeout::mediumMs());
-    QCOMPARE(ctrl->loadedCount(), 52);
+    QCOMPARE(ctrl->loadedCount(), 105);
     QCOMPARE(ctrl->missingCount(), 0);
     QCOMPARE(ctrl->entryForName(QStringLiteral("SYS_CLK_HZ"))->confirmedValue(), 100000000);
     QCOMPARE(ctrl->entryForName(QStringLiteral("FRAME_TYPE"))->confirmedValue(), 1);
@@ -484,7 +543,7 @@ void VEGAPluginTest::_testParameterReadLifecycleAndFaults()
     VEGAParameterController* const partialCtrl = partialPlugin->parameterController();
     QTRY_COMPARE_WITH_TIMEOUT(partialCtrl->readState(), VEGAParameterController::ReadState::PartialMissing,
                               TestTimeout::mediumMs());
-    QCOMPARE(partialCtrl->loadedCount(), 51);
+    QCOMPARE(partialCtrl->loadedCount(), 104);
     QCOMPARE(partialCtrl->missingCount(), 1);
     QVERIFY(partialCtrl->missingParameterNames().contains(QStringLiteral("BARO_POLL_MS")));
     QVERIFY(!partialCtrl->entryForName(QStringLiteral("BARO_POLL_MS"))->presentOnVehicle());
@@ -837,6 +896,10 @@ void VEGAPluginTest::_testVegaSensorParamsValidationAndRejection()
     QVERIFY(!ctrl->applyParameterValue(QStringLiteral("CAL_SCHEMA"), QStringLiteral("2")));
     QVERIFY(!ctrl->applyParameterValue(QStringLiteral("MAG_SUPPORTED"), QStringLiteral("1")));
     QVERIFY(!ctrl->applyParameterValue(QStringLiteral("RC_ENABLE"), QStringLiteral("0")));
+    QVERIFY(!ctrl->applyParameterValue(QStringLiteral("PID_ROLL_KP_MP"), QStringLiteral("100")));
+    QVERIFY(!ctrl->applyParameterValue(QStringLiteral("MIX_IDLE_US"), QStringLiteral("1100")));
+    QCOMPARE(ctrl->entryForName(QStringLiteral("PID_ROLL_KP_MP"))->confirmedValue(), 0);
+    QCOMPARE(ctrl->entryForName(QStringLiteral("MIX_IDLE_US"))->confirmedValue(), 1000);
 
     // Simulate firmware reboot -> all sensor RAM edits reset back to defaults
     _mockLink->simulateVegaReboot();
