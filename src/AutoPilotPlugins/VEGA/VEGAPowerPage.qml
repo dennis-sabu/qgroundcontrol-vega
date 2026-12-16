@@ -47,8 +47,8 @@ VEGAPageShell {
     VEGAPhaseNoticeBanner {
         objectName: "vegaPower_unsupportedNote"
         Layout.fillWidth: true
-        title: qsTr("Voltage-Only Hardware — Current, SoC & Battery Params Unsupported")
-        message: qsTr("VEGA ARIES v3.0 has no current shunt/INA219 and never emits BATTERY_STATUS (147). SYS_STATUS reports ADC divider voltage (>= 0.50 V valid; UINT16_MAX invalid), current_battery = -1, and battery_remaining = 255. No battery or failsafe parameters exist in sensor_compat.c.")
+        title: qsTr("Voltage monitoring")
+        message: qsTr("The USB configuration build stores battery settings without sampling the ADC. Live voltage needs a connected divider and a sensor build. Current and capacity require additional hardware and firmware.")
     }
 
     VEGACard {
@@ -101,8 +101,8 @@ VEGAPageShell {
 
     VEGACard {
         Layout.fillWidth: true
-        title: qsTr("Firmware power_mon Threshold Reference (QGC View)")
-        subtitle: qsTr("Compile-time thresholds from health/power_mon.h compared against live voltage and ripple")
+        title: qsTr("Voltage and ripple status")
+        subtitle: qsTr("Uses the confirmed board limits when available.")
 
         VEGAKeyValueRow {
             label: qsTr("Live Threshold Classification")
@@ -118,29 +118,20 @@ VEGAPageShell {
             showDivider: true
         }
 
-        VEGAKeyValueRow {
-            label: qsTr("Warning Low / Critical Low Voltage")
-            value: qsTr("10.50 V / 9.90 V")
-            showDivider: true
-        }
+    }
 
-        VEGAKeyValueRow {
-            label: qsTr("Warning High / Critical High Voltage")
-            value: qsTr("12.75 V / 13.05 V")
-            showDivider: true
-        }
-
-        VEGAKeyValueRow {
-            label: qsTr("Maximum Ripple Threshold")
-            value: qsTr("600 mV")
-            showDivider: false
-        }
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("Battery thresholds")
+        subtitle: qsTr("Set the divider scale and limits in millivolts. These settings do not trigger flight actions.")
+        names: ["BATT_ADC_FS_MV", "BATT_PRES_MV", "BATT_WARN_LO_MV", "BATT_CRIT_LO_MV", "BATT_WARN_HI_MV", "BATT_CRIT_HI_MV", "BATT_MAX_DV_MV", "BATT_RIPPLE_MV"]
     }
 
     VEGACard {
         Layout.fillWidth: true
-        title: qsTr("Unsupported Power Telemetry & Calibration")
-        subtitle: qsTr("Hardware and parameter paths absent in current VEGA ARIES firmware")
+        title: qsTr("Additional battery measurements")
+        subtitle: qsTr("The current profile does not measure battery current or capacity.")
 
         VEGAKeyValueRow {
             label: qsTr("Battery Current (A) & Consumed (mAh)")
@@ -162,21 +153,6 @@ VEGAPageShell {
                             ? VEGACapabilityModel.Available
                             : VEGACapabilityModel.Unsupported
             showDivider: false
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: VEGATheme.controlGap
-
-            QGCButton {
-                text: qsTr("Calibrate Voltage Divider")
-                enabled: false
-            }
-
-            QGCButton {
-                text: qsTr("Configure Battery Failsafe")
-                enabled: false
-            }
         }
     }
 }

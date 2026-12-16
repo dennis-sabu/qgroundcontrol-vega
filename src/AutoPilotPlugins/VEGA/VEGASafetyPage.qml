@@ -23,12 +23,11 @@ VEGAPageShell {
                                                 ? root.activeVehicle.autopilotPlugin.parameterController
                                                 : null)
     readonly property var _healthPollEntry: root._controller ? root._controller.entryForName("HEALTH_POLL_MS") : null
-    readonly property bool _twoColSafety: root.width >= VEGATheme.twoColBreakpoint
 
     VEGAPageHeader {
         Layout.fillWidth: true
         title: qsTr("Safety")
-        description: qsTr("Failsafe, geofence, return-to-launch and arming policy, plus live system health.")
+        description: qsTr("Configure link warnings, plan upload limits and system health thresholds.")
     }
 
     VEGAPhaseNoticeBanner {
@@ -37,257 +36,20 @@ VEGAPageShell {
         message: qsTr("Arming, return-to-home and motor output are disabled. RC, battery and link loss recovery and geofence enforcement remain unavailable.")
     }
 
-    GridLayout {
-        Layout.fillWidth: true
-        columns: root._twoColSafety ? 2 : 1
-        columnSpacing: VEGATheme.gridGap
-        rowSpacing: VEGATheme.sectionSpacing
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("Link and plan checks")
+        subtitle: qsTr("Heartbeat loss produces a warning. The board checks item count and relative altitude on upload. Zero disables the altitude limit. These checks do not enforce a geofence.")
+        names: ["LINK_WARN_MS", "PLAN_MAX_ALT", "PLAN_MAX_ITEMS"]
+    }
 
-        VEGACard {
-            Layout.fillWidth: true
-            Layout.fillHeight: root._twoColSafety
-            Layout.alignment: Qt.AlignTop
-            title: qsTr("General Failsafe")
-            subtitle: qsTr("No verified in-flight recovery actions")
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
-                    text: qsTr("RC loss")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCComboBox {
-                    Layout.fillWidth: true
-                    enabled: false
-                    model: [ qsTr("Unsupported") ]
-                    currentIndex: 0
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
-                    text: qsTr("Battery low")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCComboBox {
-                    Layout.fillWidth: true
-                    enabled: false
-                    model: [ qsTr("Unsupported") ]
-                    currentIndex: 0
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
-                    text: qsTr("Data link loss")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCComboBox {
-                    Layout.fillWidth: true
-                    enabled: false
-                    model: [ qsTr("Unsupported") ]
-                    currentIndex: 0
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
-                    text: qsTr("GCS loss")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCComboBox {
-                    Layout.fillWidth: true
-                    enabled: false
-                    model: [ qsTr("Unsupported") ]
-                    currentIndex: 0
-                }
-            }
-        }
-
-        VEGACard {
-            Layout.fillWidth: true
-            Layout.fillHeight: root._twoColSafety
-            Layout.alignment: Qt.AlignTop
-            title: qsTr("Geofence")
-            subtitle: qsTr("No navigation boundary path in firmware")
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Enable geofence")
-                enabled: false
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.preferredWidth: VEGATheme.formLabelWidth * 0.9
-                    text: qsTr("Fence action")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCComboBox {
-                    Layout.fillWidth: true
-                    enabled: false
-                    model: [ qsTr("Unsupported") ]
-                    currentIndex: 0
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Maximum altitude")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCTextField {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
-                    text: qsTr("--")
-                    enabled: false
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Maximum radius")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCTextField {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
-                    text: qsTr("--")
-                    enabled: false
-                }
-            }
-        }
-
-        VEGACard {
-            Layout.fillWidth: true
-            Layout.fillHeight: root._twoColSafety
-            Layout.alignment: Qt.AlignTop
-            title: qsTr("Return to Launch")
-            subtitle: qsTr("Return-to-home is disabled during bench tests.")
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Return altitude")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCTextField {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
-                    text: qsTr("--")
-                    enabled: false
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: VEGATheme.controlGap
-
-                QGCLabel {
-                    Layout.fillWidth: true
-                    text: qsTr("Loiter time")
-                    color: VEGATheme.textSecondary
-                }
-
-                QGCTextField {
-                    Layout.preferredWidth: ScreenTools.defaultFontPixelWidth * 12
-                    text: qsTr("--")
-                    enabled: false
-                }
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Land after return to launch")
-                enabled: false
-            }
-        }
-
-        VEGACard {
-            Layout.fillWidth: true
-            Layout.fillHeight: root._twoColSafety
-            Layout.alignment: Qt.AlignTop
-            title: qsTr("Arming Checks")
-            subtitle: qsTr("Arming is locked during bench testing")
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Safety switch")
-                enabled: false
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("GPS lock")
-                enabled: false
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("EKF / attitude")
-                enabled: false
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Magnetometer")
-                enabled: false
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Battery level")
-                enabled: false
-            }
-
-            QGCCheckBox {
-                Layout.fillWidth: true
-                text: qsTr("RC input")
-                enabled: false
-            }
-
-            QGCLabel {
-                Layout.fillWidth: true
-                text: root._hasCaps ? root.capabilities.armingDetail : qsTr("Arming is unavailable.")
-                color: VEGATheme.muted
-                font.pointSize: ScreenTools.smallFontPointSize
-                wrapMode: Text.WordWrap
-            }
-        }
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("System health thresholds")
+        subtitle: qsTr("The sensor build uses these limits for diagnostics. The USB configuration build stores them in RAM.")
+        names: ["CPU_WARN_PM", "CPU_CRIT_PM", "TEMP_WARN_HI_C", "TEMP_CRIT_HI_C", "TEMP_WARN_LO_C", "TEMP_CRIT_LO_C", "MEM_WARN_PM", "MEM_CRIT_PM", "STK_WARN_PM", "STK_CRIT_PM", "LOOP_CRIT_MISS"]
     }
 
     VEGACard {

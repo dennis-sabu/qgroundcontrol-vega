@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 
+#include <QtCore/QByteArray>
 #include <QtCore/QMutexLocker>
 #include <QtCore/QRegularExpression>
 
@@ -192,7 +193,8 @@ bool VEGAFirmwarePlugin::convertIncomingParamValueMessage(mavlink_message_t* mes
     qint32 decodedInt = 0;
     if (!decodeVegaFloatEncodedInt32(paramValue.param_value, decodedInt)) {
         qCWarning(VEGAFirmwarePluginLog) << "Rejected non-exact VEGA float-encoded Int32 PARAM_VALUE:"
-                                         << paramValue.param_id << paramValue.param_value;
+                                         << QByteArray(paramValue.param_id, MAVLINK_MSG_PARAM_VALUE_FIELD_PARAM_ID_LEN)
+                                         << paramValue.param_value;
         return false;
     }
 
@@ -255,8 +257,10 @@ bool VEGAFirmwarePlugin::adjustIncomingMavlinkMessage(Vehicle* vehicle, mavlink_
 
     const uint8_t compId =
         vehicle ? static_cast<uint8_t>(vehicle->defaultComponentId()) : static_cast<uint8_t>(MAV_COMP_ID_AUTOPILOT1);
-    (void) convertIncomingParamValueMessage(message, compId);
-    return true;
+    if (message->compid != compId || mavlink_msg_param_value_get_param_type(message) != MAV_PARAM_TYPE_INT32) {
+        return true;
+    }
+    return convertIncomingParamValueMessage(message, compId);
 }
 
 void VEGAFirmwarePlugin::adjustOutgoingMavlinkMessageThreadSafe(Vehicle* vehicle, LinkInterface* outgoingLink,

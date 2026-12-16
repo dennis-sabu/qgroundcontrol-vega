@@ -48,7 +48,7 @@ VEGAPageShell {
 
     VEGAPhaseNoticeBanner {
         Layout.fillWidth: true
-        title: qsTr("Bench monitoring only")
+        title: qsTr("Receiver setup and monitoring")
         message: qsTr("Receiver data is for inspection. Pilot control, arming and motor output remain disabled.")
     }
 
@@ -268,6 +268,36 @@ VEGAPageShell {
         }
     }
 
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("Pilot channel assignment")
+        subtitle: qsTr("Enter a decimal map. The four hex digits from right to left give the zero-based roll, pitch, throttle and yaw channels. Default 12816 (0x3210) uses channels 1 to 4. Reserve a different channel for the mode switch.")
+        names: ["RC_MAP"]
+    }
+
+    VEGACard {
+        Layout.fillWidth: true
+        title: qsTr("Confirmed channel assignment")
+        readonly property var mapping: root._controller ? root._controller.entryForName("RC_MAP") : null
+        id: assignments
+
+        Repeater {
+            model: [qsTr("Roll"), qsTr("Pitch"), qsTr("Throttle"), qsTr("Yaw")]
+            VEGAKeyValueRow {
+                required property int index
+                required property string modelData
+                readonly property int channel: assignments.mapping && assignments.mapping.presentOnVehicle
+                                               ? (assignments.mapping.confirmedValue >> (4 * index)) & 15 : -1
+                label: modelData
+                value: channel >= 0 ? qsTr("Channel %1").arg(channel + 1) : qsTr("Unavailable")
+                detail: root._active && channel >= 0 && channel < root.telemetry.rcRawCount
+                        ? qsTr("%1 µs").arg(root.telemetry.rcChannels[channel]) : qsTr("No live input")
+                showDivider: index < 3
+            }
+        }
+    }
+
     VEGACard {
         Layout.fillWidth: true
         title: qsTr("RC Calibration")
@@ -288,10 +318,6 @@ VEGAPageShell {
                 enabled: false
             }
 
-            QGCButton {
-                text: qsTr("Set Channel Mapping")
-                enabled: false
-            }
         }
 
         QGCLabel {

@@ -125,12 +125,38 @@ Item {
             }
         }
 
+        Flow {
+            Layout.fillWidth: true
+            spacing: VEGATheme.controlGap
+            enabled: root._hasController && !root._controller.writeInProgress &&
+                     root._controller.readState === VEGAParameterController.ReadState.Loaded &&
+                     root.activeVehicle !== null && !root.activeVehicle.armed
+
+            QGCButton {
+                objectName: "vegaParams_saveProfile"
+                text: qsTr("Save confirmed settings on PC")
+                onClicked: root._controller.saveLocalProfile()
+            }
+
+            QGCButton {
+                objectName: "vegaParams_stageProfile"
+                text: qsTr("Load PC settings as drafts")
+                onClicked: root._controller.stageLocalProfile()
+            }
+
+            QGCButton {
+                objectName: "vegaParams_writeDrafts"
+                text: qsTr("Write changed settings to RAM")
+                onClicked: root._controller.writeDrafts()
+            }
+        }
+
         // Permanent RAM-only truth banner
         VEGAPhaseNoticeBanner {
             objectName: "vegaParams_ramWarningBanner"
             Layout.fillWidth: true
             title: qsTr("RAM-Only Parameter Storage (Volatile)")
-            message: qsTr("VEGA ARIES stores parameters in RAM only. Confirmed writes take effect immediately in active RAM but will NOT survive a board reboot. Non-volatile flash save is not implemented.")
+            message: qsTr("Board settings reset on reboot. One PC copy is saved per firmware profile. Review drafts before writing. Each write is verified separately. A failure leaves previous writes in RAM.")
         }
 
         // Dynamic operation status banner

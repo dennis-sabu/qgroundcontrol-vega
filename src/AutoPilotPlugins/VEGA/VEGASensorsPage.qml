@@ -89,8 +89,8 @@ VEGAPageShell {
     VEGAPhaseNoticeBanner {
         objectName: "vegaSensors_calibrationAvailabilityBanner"
         Layout.fillWidth: true
-        title: qsTr("Calibration availability")
-        message: qsTr("Gyroscope, accelerometer, and barometer calibration are supported while disarmed. Keep the vehicle still during calibration; results are held in RAM and do not survive reboot. Compass and level calibration are not implemented. Bias and filter parameter edits are also volatile.")
+        title: qsTr("Sensor settings and calibration")
+        message: qsTr("A bare board can store sensor settings in RAM. Calibration requires detected hardware and a sensor build. Use measured offsets for an external HMC5883L. The USB configuration build skips all sensor probes.")
     }
 
     GridLayout {
@@ -300,6 +300,30 @@ VEGAPageShell {
                 paramName: modelData
             }
         }
+    }
+
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("IMU sampling")
+        subtitle: qsTr("Changes are stored in RAM. A connected IMU is required to check the measurements.")
+        names: ["IMU_POLL_MS", "IMU_ERR_BACKOFF", "IMU_DLPF_CFG", "IMU_GYRO_FSR", "IMU_ACCEL_FSR", "IMU_SMPLRT_DIV"]
+    }
+
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("GNSS quality")
+        subtitle: qsTr("These checks require a firmware profile with a GPS port and an attached receiver.")
+        names: ["GNSS_ACT_TO_MS", "GNSS_STALE_MS", "GNSS_MIN_SATS", "GNSS_MAX_HDOP"]
+    }
+
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("External compass offsets")
+        subtitle: qsTr("The sensor build subtracts these offsets in milligauss. A driver being present does not mean a sensor has been detected.")
+        names: ["MAG_BIAS_X_MG", "MAG_BIAS_Y_MG", "MAG_BIAS_Z_MG"]
     }
 
     VEGACard {

@@ -451,6 +451,7 @@ private:
     void _markTelemetryFresh();
     void _appendCommandHistory(int command, const QString& resultLabel, const QString& detail, bool isError);
     bool _syncBatteryFromSources();
+    int _confirmedPowerSetting(const QString& name, int fallback) const;
     bool _updatePowerHealthView();
     bool _syncAttitudeFromFactGroup();
 

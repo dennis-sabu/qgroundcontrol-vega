@@ -96,7 +96,7 @@ VEGAPageShell {
         {
             label: qsTr("PID / rate tuning"),
             value: "",
-            detail: root._hasCaps ? root.capabilities.tuningDetail : qsTr("Tuning parameters not exposed by firmware"),
+            detail: root._hasCaps ? root.capabilities.tuningDetail : qsTr("Waiting for tuning parameters"),
             state: root._hasCaps ? root.capabilities.tuningState : VEGACapabilityModel.Unknown
         }
     ]
@@ -111,6 +111,14 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("RAM-only configuration")
         message: qsTr("This bench build disables arming, mode selection and PWM. Parameter changes and missions are lost on reboot.")
+    }
+
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("Board connection test")
+        subtitle: qsTr("Change the blink interval from 500 to 250 ms. Check the status LED and restore 500 ms. The profile identifies the running firmware.")
+        names: ["CFG_PROFILE", "LED_BLINK_MS"]
     }
 
     GridLayout {

@@ -21,6 +21,8 @@
 #include "QGCMAVLink.h"
 #include "QmlObjectListModel.h"
 #include "SettingsManager.h"
+#include "VEGAAutoPilotPlugin.h"
+#include "VEGAParameterController.h"
 #include "Vehicle.h"
 #include "VehicleFactGroup.h"
 #include "VehicleLinkManager.h"
@@ -34,13 +36,6 @@ constexpr uint16_t kHighresImuAccelGyroMask = 0x003FU;
 constexpr uint16_t kHighresImuBaroMask = 0x0200U | 0x0800U;
 constexpr uint16_t kHighresImuTempMask = 0x1000U;
 
-// Mirror of VEGA firmware health/power_mon.h compile-time thresholds for QGC threshold view.
-constexpr double kPowerMinValidV = 0.5;
-constexpr double kPowerWarnLowV = 10.50;
-constexpr double kPowerCritLowV = 9.90;
-constexpr double kPowerWarnHighV = 12.75;
-constexpr double kPowerCritHighV = 13.05;
-constexpr double kPowerMaxRippleMv = 600.0;
 
 bool setTelemetryBool(bool& field, bool next)
 {
@@ -693,7 +688,8 @@ bool VEGATelemetryModel::_handleSysStatus(const mavlink_message_t& message)
     changed |= setTelemetryDouble(_commDropRatePct, static_cast<double>(sys.drop_rate_comm) / 100.0);
     changed |= setTelemetryInt(_commErrors, static_cast<int>(sys.errors_comm));
 
-    _sysStatusVoltageValid = (sys.voltage_battery != UINT16_MAX) && (sys.voltage_battery >= 500U);
+    _sysStatusVoltageValid = (sys.voltage_battery != UINT16_MAX) && (sys.voltage_battery > 0) &&
+                             (sys.voltage_battery >= _confirmedPowerSetting(QStringLiteral("BATT_PRES_MV"), 500));
     _sysStatusVoltageV = _sysStatusVoltageValid ? (static_cast<double>(sys.voltage_battery) / 1000.0) : 0.0;
     _sysStatusCurrentKnown = (sys.current_battery != -1);
     _sysStatusCurrentA = _sysStatusCurrentKnown ? (static_cast<double>(sys.current_battery) * 0.01) : 0.0;
@@ -1085,7 +1081,8 @@ bool VEGATelemetryModel::_syncBatteryFromSources()
         nextVoltageV = _sysStatusVoltageV;
     } else if (_fallbackBattery && _fallbackBattery->voltage()) {
         const double fallbackV = _fallbackBattery->voltage()->rawValue().toDouble();
-        if (std::isfinite(fallbackV) && (fallbackV >= kPowerMinValidV)) {
+        if (std::isfinite(fallbackV) && (fallbackV > 0.0) &&
+            (fallbackV * 1000.0 >= _confirmedPowerSetting(QStringLiteral("BATT_PRES_MV"), 500))) {
             nextVoltageValid = true;
             nextVoltageV = fallbackV;
         }
@@ -1123,8 +1120,23 @@ bool VEGATelemetryModel::_syncBatteryFromSources()
     return changed;
 }
 
+int VEGATelemetryModel::_confirmedPowerSetting(const QString& name, int fallback) const
+{
+    const auto* const plugin = qobject_cast<const VEGAAutoPilotPlugin*>(parent());
+    const auto* const controller = plugin ? plugin->parameterController() : nullptr;
+    const auto* const entry = controller ? controller->entryForName(name) : nullptr;
+    return entry && entry->presentOnVehicle() ? entry->confirmedValue() : fallback;
+}
+
 bool VEGATelemetryModel::_updatePowerHealthView()
 {
+    const double warnLowV = _confirmedPowerSetting(QStringLiteral("BATT_WARN_LO_MV"), 10500) / 1000.0;
+    const double critLowV = _confirmedPowerSetting(QStringLiteral("BATT_CRIT_LO_MV"), 9900) / 1000.0;
+    const double warnHighV = _confirmedPowerSetting(QStringLiteral("BATT_WARN_HI_MV"), 12750) / 1000.0;
+    const double critHighV = _confirmedPowerSetting(QStringLiteral("BATT_CRIT_HI_MV"), 13050) / 1000.0;
+    const double rippleLimit = _confirmedPowerSetting(QStringLiteral("BATT_RIPPLE_MV"), 600);
+    const bool highRipple = _powerRippleValid && rippleLimit > 0 && _powerRippleMv >= rippleLimit;
+
     PowerHealthState nextState = PowerHealthState::Unknown;
     QString nextLabel = QStringLiteral("Unknown");
     QString nextDetail = QStringLiteral("Awaiting SYS_STATUS power telemetry");
@@ -1136,35 +1148,34 @@ bool VEGATelemetryModel::_updatePowerHealthView()
     } else if (!_batteryVoltageValid) {
         nextState = PowerHealthState::NotDetected;
         nextLabel = QStringLiteral("Not Detected");
-        nextDetail = tr("QGC threshold view: battery voltage below 0.50 V or UINT16_MAX (bench USB / no divider)");
-    } else if ((_batteryVoltageV < kPowerCritLowV) || (_batteryVoltageV > kPowerCritHighV)) {
+        nextDetail = tr("Waiting for a valid battery measurement above the presence threshold");
+    } else if ((_batteryVoltageV <= critLowV) || (_batteryVoltageV >= critHighV)) {
         nextState = PowerHealthState::Critical;
         nextLabel = QStringLiteral("Critical");
-        nextDetail = tr("QGC threshold view: %1 V outside critical 3S limits (%2–%3 V)")
+        nextDetail = tr("%1 V reached a critical limit (%2–%3 V)")
                          .arg(_batteryVoltageV, 0, 'f', 2)
-                         .arg(kPowerCritLowV, 0, 'f', 2)
-                         .arg(kPowerCritHighV, 0, 'f', 2);
-    } else if ((_batteryVoltageV < kPowerWarnLowV) || (_batteryVoltageV > kPowerWarnHighV) ||
-               (_powerRippleValid && (_powerRippleMv >= kPowerMaxRippleMv))) {
+                         .arg(critLowV, 0, 'f', 2)
+                         .arg(critHighV, 0, 'f', 2);
+    } else if ((_batteryVoltageV <= warnLowV) || (_batteryVoltageV >= warnHighV) || highRipple) {
         nextState = PowerHealthState::Warning;
         nextLabel = QStringLiteral("Warning");
-        if (_powerRippleValid && (_powerRippleMv >= kPowerMaxRippleMv)) {
-            nextDetail = tr("QGC threshold view: ripple %1 mV exceeds %2 mV limit")
+        if (highRipple) {
+            nextDetail = tr("Ripple of %1 mV reached the %2 mV limit")
                              .arg(_powerRippleMv, 0, 'f', 0)
-                             .arg(kPowerMaxRippleMv, 0, 'f', 0);
+                             .arg(rippleLimit, 0, 'f', 0);
         } else {
-            nextDetail = tr("QGC threshold view: %1 V outside normal 3S window (%2–%3 V)")
+            nextDetail = tr("%1 V reached a warning threshold (%2–%3 V)")
                              .arg(_batteryVoltageV, 0, 'f', 2)
-                             .arg(kPowerWarnLowV, 0, 'f', 2)
-                             .arg(kPowerWarnHighV, 0, 'f', 2);
+                             .arg(warnLowV, 0, 'f', 2)
+                             .arg(warnHighV, 0, 'f', 2);
         }
     } else {
         nextState = PowerHealthState::Normal;
         nextLabel = QStringLiteral("Normal");
-        nextDetail = tr("QGC threshold view: %1 V within normal 3S limits (%2–%3 V)")
+        nextDetail = tr("%1 V within normal limits (%2–%3 V)")
                          .arg(_batteryVoltageV, 0, 'f', 2)
-                         .arg(kPowerWarnLowV, 0, 'f', 2)
-                         .arg(kPowerWarnHighV, 0, 'f', 2);
+                         .arg(warnLowV, 0, 'f', 2)
+                         .arg(warnHighV, 0, 'f', 2);
     }
 
     bool changed = false;

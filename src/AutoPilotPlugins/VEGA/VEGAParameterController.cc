@@ -8,6 +8,7 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSet>
+#include <QtCore/QSettings>
 
 #include "Fact.h"
 #include "MAVLinkLib.h"
@@ -30,10 +31,9 @@ QString extractMavlinkParamId(const char* rawId, int maxLen)
     return QString::fromLatin1(rawId, len);
 }
 
-QString extractStatusText(const mavlink_statustext_t& msg)
+QString vegaProfileKey(int profile)
 {
-    const int len = static_cast<int>(strnlen(msg.text, sizeof(msg.text)));
-    return QString::fromUtf8(msg.text, len).trimmed();
+    return QStringLiteral("VEGA/ConfigProfile/v1/%1").arg(profile);
 }
 
 }  // namespace
@@ -244,6 +244,28 @@ VEGAParameterController::VEGAParameterController(Vehicle* vehicle, QObject* pare
     , _vehicle(vehicle)
     , _model(new VEGAParameterListModel(this))
 {
+    _readbackTimer.setSingleShot(true);
+    connect(&_readbackTimer, &QTimer::timeout, this, &VEGAParameterController::_requestReadback);
+    _refreshTimer.setSingleShot(true);
+    connect(&_refreshTimer, &QTimer::timeout, this, [this]() {
+        if (!_refreshCycleActive) {
+            return;
+        }
+        _refreshCycleActive = false;
+        for (const auto& name : _refreshPendingNames) {
+            if (auto* const entry = entryForName(name)) {
+                entry->_presentOnVehicle = false;
+                emit entry->entryChanged();
+            }
+        }
+        _missingParameterNames = _refreshPendingNames.values();
+        _loadedCount = _entries.size() - _missingParameterNames.size();
+        _readState = ReadState::FailedTimeout;
+        _readStatusMessage = tr("No fresh reply for %1 settings. Check the link and firmware version.")
+                                 .arg(_refreshPendingNames.size());
+        _setBanner(_readStatusMessage, BannerSeverity::Error);
+        emit stateChanged();
+    });
     _loadMetadataCatalog();
     _model->setEntries(_entries);
     if (!_entries.isEmpty()) {
@@ -342,7 +364,7 @@ void VEGAParameterController::selectParameter(const QString& name)
 void VEGAParameterController::setDraftText(const QString& name, const QString& text)
 {
     VEGAParameterEntry* const entry = _entriesByName.value(name, nullptr);
-    if (!entry) {
+    if (!entry || entry->readOnly() || name == _pendingParamName) {
         return;
     }
 
@@ -381,6 +403,10 @@ bool VEGAParameterController::applyParameter(const QString& name)
         return false;
     }
 
+    if (entry->readOnly()) {
+        _setBanner(tr("%1 is read-only on this firmware.").arg(name), BannerSeverity::Warning);
+        return false;
+    }
     if (!_isLinkConnected()) {
         entry->_writeState = static_cast<int>(WriteState::ConnectionLost);
         entry->_statusMessage = tr("Cannot write %1: vehicle link is disconnected.").arg(name);
@@ -390,7 +416,9 @@ bool VEGAParameterController::applyParameter(const QString& name)
     }
 
     ParameterManager* const paramMgr = _vehicle ? _vehicle->parameterManager() : nullptr;
-    if (!paramMgr || !entry->_presentOnVehicle) {
+    if (!paramMgr || !paramMgr->parametersReady() || _refreshCycleActive || _readState == ReadState::FailedTimeout ||
+        !entry->_presentOnVehicle ||
+        !paramMgr->parameterExists(_defaultComponentId(), name)) {
         entry->_writeState = static_cast<int>(WriteState::WriteRejected);
         entry->_statusMessage = tr("Parameter %1 has not been received from the vehicle.").arg(name);
         emit entry->entryChanged();
@@ -431,7 +459,7 @@ bool VEGAParameterController::applyParameter(const QString& name)
     }
 
     Fact* const fact = paramMgr->getParameter(ParameterManager::defaultComponentId, name);
-    if (!fact) {
+    if (!fact || fact->readOnly()) {
         entry->_writeState = static_cast<int>(WriteState::WriteRejected);
         entry->_statusMessage = tr("Parameter %1 Fact instance is unavailable.").arg(name);
         emit entry->entryChanged();
@@ -439,6 +467,8 @@ bool VEGAParameterController::applyParameter(const QString& name)
         return false;
     }
 
+    _readbackTimer.stop();
+    _readbackAttempts = 0;
     _pendingParamName = name;
     _pendingTargetValue = targetValue;
     _pendingFailureClassified = false;
@@ -453,7 +483,8 @@ bool VEGAParameterController::applyParameter(const QString& name)
     emit stateChanged();
     _setBanner(entry->_statusMessage, BannerSeverity::Info);
 
-    fact->setRawValue(QVariant::fromValue(targetValue));
+    // A previous timeout may have left the optimistic Fact equal to the retry.
+    fact->forceSetRawValue(QVariant::fromValue(targetValue));
     return true;
 }
 
@@ -478,7 +509,7 @@ void VEGAParameterController::refreshParameters()
         return;
     }
 
-    if (_writeInProgress) {
+    if (writeInProgress()) {
         _setBanner(tr("Finish pending write for %1 before refreshing all parameters.").arg(_pendingParamName),
                    BannerSeverity::Warning);
         return;
@@ -497,10 +528,118 @@ void VEGAParameterController::refreshParameters()
         _refreshPendingNames.insert(entry->_name);
     }
     _refreshCycleActive = true;
+    _refreshTimer.start(10000);
     _readStatusMessage = tr("Requesting all %1 parameters from VEGA ARIES RAM...").arg(_entries.size());
     emit stateChanged();
 
     paramMgr->refreshAllParameters(static_cast<uint8_t>(_defaultComponentId()));
+}
+
+void VEGAParameterController::saveLocalProfile()
+{
+    const auto* const profile = entryForName(QStringLiteral("CFG_PROFILE"));
+    if (!profile || !_isLinkConnected() || writeInProgress() || _readState != ReadState::Loaded) {
+        _setBanner(tr("Finish reading the board before saving a profile."), BannerSeverity::Warning);
+        return;
+    }
+    QVariantMap values;
+    for (const auto* entry : _entries) {
+        if (!entry->readOnly() && entry->presentOnVehicle()) {
+            values.insert(entry->name(), entry->confirmedValue());
+        }
+    }
+    QSettings settings;
+    settings.setValue(vegaProfileKey(profile->confirmedValue()), values);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        _setBanner(tr("Could not save the local profile."), BannerSeverity::Error);
+        return;
+    }
+    _setBanner(tr("Saved %1 confirmed values on this computer.").arg(values.size()), BannerSeverity::Success);
+}
+
+void VEGAParameterController::stageLocalProfile()
+{
+    const auto* const profile = entryForName(QStringLiteral("CFG_PROFILE"));
+    if (!profile || !_isLinkConnected() || writeInProgress() || _readState != ReadState::Loaded) {
+        _setBanner(tr("Finish reading the board before loading drafts."), BannerSeverity::Warning);
+        return;
+    }
+    const QVariantMap values = QSettings().value(vegaProfileKey(profile->confirmedValue())).toMap();
+    if (values.isEmpty()) {
+        _setBanner(tr("No local profile saved for this firmware layout."), BannerSeverity::Warning);
+        return;
+    }
+    for (const auto* entry : _entries) {
+        if (!entry->readOnly() && entry->dirty()) {
+            _setBanner(tr("Apply or revert the existing drafts first."), BannerSeverity::Warning);
+            return;
+        }
+    }
+    int changes = 0;
+    for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        const auto* const entry = entryForName(it.key());
+        if (entry && !entry->readOnly() && entry->presentOnVehicle()) {
+            setDraftText(it.key(), it.value().toString());
+            changes += entry->dirty() ? 1 : 0;
+        }
+    }
+    _setBanner(tr("%1 drafts loaded. Review the changes before writing.").arg(changes), BannerSeverity::Info);
+}
+
+void VEGAParameterController::writeDrafts()
+{
+    if (writeInProgress() || !_isLinkConnected() || _vehicle->armed() || _readState != ReadState::Loaded) {
+        _setBanner(tr("Wait for a disarmed, fully synchronized board."), BannerSeverity::Warning);
+        return;
+    }
+    for (const auto* entry : _entries) {
+        if (entry->dirty() && !entry->readOnly()) {
+            _draftQueue.insert(entry->name(), entry->draftText());
+        }
+    }
+    if (_draftQueue.isEmpty()) {
+        _setBanner(tr("No changed settings to write."), BannerSeverity::Info);
+        return;
+    }
+    _writeNextDraft();
+}
+
+void VEGAParameterController::_writeNextDraft()
+{
+    if (_draftQueue.isEmpty()) {
+        return;
+    }
+    // Revalidate each draft against the board after every acknowledged write.
+    for (auto* entry : _entries) {
+        const QString name = entry->name();
+        if (!_draftQueue.contains(name)) {
+            continue;
+        }
+        if (entry->draftText() != _draftQueue.value(name) || !entry->dirty()) {
+            _draftQueue.clear();
+            _setBanner(tr("Drafts changed. Review the remaining settings."), BannerSeverity::Warning);
+            emit stateChanged();
+            return;
+        }
+        qint32 target = 0;
+        QString error;
+        if (!_validateDraft(entry, entry->draftText(), target, error)) {
+            entry->_draftValid = false;
+            entry->_statusMessage = error;
+            emit entry->entryChanged();
+            continue;
+        }
+        _draftQueue.remove(name);
+        if (!applyParameter(name)) {
+            _draftQueue.clear();
+            emit stateChanged();
+        }
+        return;
+    }
+    _draftQueue.clear();
+    _setBanner(tr("Stopped at an invalid draft. Earlier verified writes remain in RAM."), BannerSeverity::Warning);
+    emit stateChanged();
 }
 
 void VEGAParameterController::clearFilters()
@@ -547,9 +686,9 @@ void VEGAParameterController::_onLoadProgressChanged(float value)
 
     ParameterManager* const paramMgr = _vehicle ? _vehicle->parameterManager() : nullptr;
     if ((value <= 0.0f) && (_readState == ReadState::Loading) && paramMgr && paramMgr->parametersReady()) {
-        _refreshCycleActive = false;
-        _refreshPendingNames.clear();
-        _syncAllFromParameterManager();
+        if (!_refreshCycleActive) {
+            _syncAllFromParameterManager();
+        }
         return;
     }
 
@@ -561,6 +700,8 @@ void VEGAParameterController::_onPendingWritesChanged(bool pending)
     const bool prev = _writeInProgress;
     _writeInProgress = pending || (!_pendingParamName.isEmpty() && !_pendingFailureClassified);
     if (!pending && !_pendingParamName.isEmpty() && _pendingFailureClassified) {
+        _draftQueue.clear();
+        _readbackTimer.stop();
         _pendingParamName.clear();
         _pendingFailureClassified = false;
         _pendingStatusReason.clear();
@@ -611,7 +752,7 @@ void VEGAParameterController::_onFactVehicleUpdated(const QVariant& value)
     }
 
     const QString name = fact->name();
-    if (_entriesByName.contains(name)) {
+    if (_entriesByName.contains(name) && name != _pendingParamName) {
         _updateEntryFromVehicleValue(name, value.toInt());
     }
 }
@@ -622,9 +763,31 @@ void VEGAParameterController::_onParamSetSuccess(int componentId, const QString&
         return;
     }
 
-    if (!_pendingParamName.isEmpty() && (_pendingParamName == paramName)) {
-        _updateEntryFromVehicleValue(paramName, _pendingTargetValue, true);
+    if (!_pendingParamName.isEmpty() && _pendingParamName == paramName && !_pendingFailureClassified) {
+        // Wait until the PARAM_SET acknowledgement has finished dispatching.
+        _pendingStatusReason.clear();
+        _readbackTimer.start(0);
     }
+}
+
+void VEGAParameterController::_requestReadback()
+{
+    if (_pendingParamName.isEmpty()) {
+        return;
+    }
+    if (!_isLinkConnected()) {
+        _onLinkStateChanged();
+        return;
+    }
+    ParameterManager* const manager = _vehicle->parameterManager();
+    if (!manager || _readbackAttempts >= 2) {
+        const QString name = _pendingParamName;
+        _onParamSetFailure(_defaultComponentId(), name);
+        return;
+    }
+    ++_readbackAttempts;
+    _readbackTimer.start(1800);
+    manager->refreshParameter(_defaultComponentId(), _pendingParamName, false);
 }
 
 void VEGAParameterController::_onParamSetFailure(int componentId, const QString& paramName)
@@ -639,14 +802,19 @@ void VEGAParameterController::_onParamSetFailure(int componentId, const QString&
     }
 
     if (_pendingParamName == paramName) {
+        _readbackTimer.stop();
+        _draftQueue.clear();
         if (entry && !_pendingFailureClassified) {
             if (!_isLinkConnected()) {
                 entry->_writeState = static_cast<int>(WriteState::ConnectionLost);
                 entry->_statusMessage = tr("Connection lost before firmware acknowledged write for %1.").arg(paramName);
+            } else if (!_pendingStatusReason.isEmpty()) {
+                entry->_writeState = static_cast<int>(WriteState::WriteRejected);
+                entry->_statusMessage = _pendingStatusReason;
             } else {
                 entry->_writeState = static_cast<int>(WriteState::WriteTimedOut);
                 entry->_statusMessage =
-                    tr("Timed out waiting for PARAM_VALUE acknowledgement for %1. Firmware RAM remains %2.")
+                    tr("No verified readback for %1. Last confirmed value was %2. Refresh before retrying.")
                         .arg(paramName)
                         .arg(entry->_confirmedValue);
             }
@@ -667,14 +835,20 @@ void VEGAParameterController::_onParamSetFailure(int componentId, const QString&
 void VEGAParameterController::_onLinkStateChanged()
 {
     if (_isLinkConnected()) {
+        if (_readState == ReadState::Disconnected && _vehicle->parameterManager() &&
+            _vehicle->parameterManager()->parametersReady()) {
+            refreshParameters();
+        }
         return;
     }
 
-    if (_readState == ReadState::Loading || _readState == ReadState::NotLoaded) {
-        _readState = ReadState::Disconnected;
-        _readStatusMessage = tr("Connection lost while reading parameters from VEGA ARIES.");
-        _setBanner(_readStatusMessage, BannerSeverity::Error);
-    }
+    _readbackTimer.stop();
+    _refreshTimer.stop();
+    _draftQueue.clear();
+    _refreshCycleActive = false;
+    _readState = ReadState::Disconnected;
+    _readStatusMessage = tr("Link lost. Confirmed values may be stale.");
+    _setBanner(_readStatusMessage, BannerSeverity::Error);
 
     if (!_pendingParamName.isEmpty()) {
         if (VEGAParameterEntry* const entry = _entriesByName.value(_pendingParamName, nullptr)) {
@@ -688,9 +862,8 @@ void VEGAParameterController::_onLinkStateChanged()
         _pendingParamName.clear();
         _pendingFailureClassified = false;
         _pendingStatusReason.clear();
-        _writeInProgress = false;
     }
-
+    _writeInProgress = false;
     emit stateChanged();
 }
 
@@ -716,6 +889,7 @@ void VEGAParameterController::_onMavlinkMessageReceived(const mavlink_message_t&
 
         if (paramValue.param_type != MAV_PARAM_TYPE_INT32) {
             if (_pendingParamName == paramName) {
+                _draftQueue.clear();
                 _pendingFailureClassified = true;
                 _pendingStatusReason = tr("Firmware returned unexpected parameter type (%1 instead of Int32) for %2.")
                                            .arg(paramValue.param_type)
@@ -734,8 +908,19 @@ void VEGAParameterController::_onMavlinkMessageReceived(const mavlink_message_t&
         const qint32 incomingInt = valueUnion.param_int32;
 
         if (_pendingParamName == paramName) {
+            if (_readbackAttempts == 0 && incomingInt != _pendingTargetValue && !_pendingFailureClassified) {
+                _pendingStatusReason = tr("Board returned %1 for %2. Requested %3.")
+                                           .arg(incomingInt).arg(paramName).arg(_pendingTargetValue);
+            }
+            if (_pendingFailureClassified || _readbackAttempts == 0) {
+                return;
+            }
+            _readbackTimer.stop();
             if (incomingInt == _pendingTargetValue) {
                 _updateEntryFromVehicleValue(paramName, incomingInt, true);
+                if (!_draftQueue.isEmpty()) {
+                    QTimer::singleShot(0, this, &VEGAParameterController::_writeNextDraft);
+                }
             } else {
                 _pendingFailureClassified = true;
                 entry->_presentOnVehicle = true;
@@ -750,6 +935,10 @@ void VEGAParameterController::_onMavlinkMessageReceived(const mavlink_message_t&
                 entry->_statusMessage = _pendingStatusReason;
                 _updateEntryDirtyAndValidation(entry, false);
                 _restoreFactToConfirmed(paramName, incomingInt);
+                _draftQueue.clear();
+                _pendingParamName.clear();
+                _writeInProgress = false;
+                emit stateChanged();
                 emit entry->entryChanged();
                 _setBanner(_pendingStatusReason, BannerSeverity::Error);
             }
@@ -769,6 +958,7 @@ void VEGAParameterController::_onMavlinkMessageReceived(const mavlink_message_t&
             extractMavlinkParamId(paramError.param_id, MAVLINK_MSG_PARAM_ERROR_FIELD_PARAM_ID_LEN);
         if (!_pendingParamName.isEmpty() && (_pendingParamName == paramName)) {
             VEGAParameterEntry* const entry = _entriesByName.value(paramName, nullptr);
+            _draftQueue.clear();
             _pendingFailureClassified = true;
             _pendingStatusReason =
                 tr("Firmware rejected %1 (MAV_PARAM_ERROR %2).").arg(paramName).arg(paramError.error);
@@ -783,26 +973,8 @@ void VEGAParameterController::_onMavlinkMessageReceived(const mavlink_message_t&
         return;
     }
 
-    if (message.msgid == MAVLINK_MSG_ID_STATUSTEXT) {
-        mavlink_statustext_t status{};
-        mavlink_msg_statustext_decode(&message, &status);
-        const QString text = extractStatusText(status);
-        if (text.isEmpty()) {
-            return;
-        }
-
-        if (!_pendingParamName.isEmpty() && text.contains(QLatin1String("rejected"), Qt::CaseInsensitive)) {
-            _pendingFailureClassified = true;
-            _pendingStatusReason = text;
-            if (VEGAParameterEntry* const entry = _entriesByName.value(_pendingParamName, nullptr)) {
-                entry->_writeState = static_cast<int>(WriteState::WriteRejected);
-                entry->_statusMessage = text;
-                _restoreFactToConfirmed(_pendingParamName, entry->_confirmedValue);
-                emit entry->entryChanged();
-            }
-            _setBanner(text, BannerSeverity::Error);
-        }
-    }
+    // STATUSTEXT has no transaction ID. An unrelated rejection must not
+    // terminate a parameter write.
 }
 
 void VEGAParameterController::_loadMetadataCatalog()
@@ -951,6 +1123,7 @@ void VEGAParameterController::_updateEntryFromVehicleValue(const QString& name, 
         _refreshPendingNames.remove(name);
         if (_refreshPendingNames.isEmpty()) {
             _refreshCycleActive = false;
+            _refreshTimer.stop();
         }
     }
 
@@ -1022,7 +1195,7 @@ void VEGAParameterController::_refreshReadSummary()
 
     ParameterManager* const paramMgr = _vehicle ? _vehicle->parameterManager() : nullptr;
     if (!_isLinkConnected()) {
-        if ((_readState == ReadState::Loading) || (_loadedCount == 0)) {
+        if (_readState != ReadState::Disconnected) {
             _readState = ReadState::Disconnected;
             _readStatusMessage = tr("Vehicle link disconnected.");
         }
@@ -1131,6 +1304,68 @@ bool VEGAParameterController::_validateDraft(const VEGAParameterEntry* entry, co
                                .arg(minEntry->_confirmedValue);
                 return false;
             }
+        }
+    }
+
+    // Mirror the ordering rules in sensor_compat.c. A profile can change
+    // both sides of a limit, so recheck against the latest board response.
+    struct LimitPair {
+        const char* lower;
+        const char* upper;
+        bool strict;
+    };
+    static constexpr LimitPair pairs[] = {
+        {"ATT_ACC_MIN_MG", "ATT_ACC_MAX_MG", true},
+        {"BATT_CRIT_LO_MV", "BATT_WARN_LO_MV", false},
+        {"BATT_WARN_LO_MV", "BATT_WARN_HI_MV", true},
+        {"BATT_WARN_HI_MV", "BATT_CRIT_HI_MV", false},
+        {"CPU_WARN_PM", "CPU_CRIT_PM", false},
+        {"TEMP_CRIT_LO_C", "TEMP_WARN_LO_C", false},
+        {"TEMP_WARN_LO_C", "TEMP_WARN_HI_C", true},
+        {"TEMP_WARN_HI_C", "TEMP_CRIT_HI_C", false},
+        {"MEM_WARN_PM", "MEM_CRIT_PM", false},
+        {"STK_WARN_PM", "STK_CRIT_PM", false},
+        {"MIX_IDLE_US", "MIX_MIN_US", false},
+        {"MIX_MIN_US", "MIX_MAX_US", true},
+    };
+    for (const auto& pair : pairs) {
+        const bool lower = entry->_name == QLatin1String(pair.lower);
+        if (!lower && entry->_name != QLatin1String(pair.upper)) {
+            continue;
+        }
+        const auto* const other = entryForName(QString::fromLatin1(lower ? pair.upper : pair.lower));
+        if (!other || !other->presentOnVehicle()) {
+            outError = tr("Wait for the related threshold to load.");
+            return false;
+        }
+        const int lo = lower ? candidate : other->confirmedValue();
+        const int hi = lower ? other->confirmedValue() : candidate;
+        if (lo > hi || (pair.strict && lo == hi)) {
+            outError = tr("Required order is %1 %2 %3.")
+                           .arg(QString::fromLatin1(pair.lower), pair.strict ? QStringLiteral("<") : QStringLiteral("≤"),
+                                QString::fromLatin1(pair.upper));
+            return false;
+        }
+    }
+
+    const bool motorMap = entry->_name == QLatin1String("MOTOR_MAP");
+    if (motorMap || entry->_name == QLatin1String("RC_MAP") || entry->_name == QLatin1String("MODE_CH")) {
+        const auto* const rc = entryForName(QStringLiteral("RC_MAP"));
+        const auto* const mode = entryForName(QStringLiteral("MODE_CH"));
+        if (!motorMap && (!rc || !mode || !rc->presentOnVehicle() || !mode->presentOnVehicle())) {
+            outError = tr("Wait for both channel settings.");
+            return false;
+        }
+        const int map = entry->_name == QLatin1String("MODE_CH") ? rc->confirmedValue() : candidate;
+        const int channel = motorMap ? 0 : (entry == mode ? candidate : mode->confirmedValue());
+        int used = 0;
+        for (int axis = 0; axis < 4; ++axis) {
+            const int index = (map >> (4 * axis)) & 15;
+            if ((used & (1 << index)) || (motorMap ? index > 7 : index + 1 == channel)) {
+                outError = tr("Choose four distinct valid channels. Reserve a separate channel for the mode switch.");
+                return false;
+            }
+            used |= 1 << index;
         }
     }
 

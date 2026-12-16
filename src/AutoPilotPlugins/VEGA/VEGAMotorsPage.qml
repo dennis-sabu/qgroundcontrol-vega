@@ -9,6 +9,7 @@ VEGAPageShell {
 
     property var activeVehicle: null
     property var capabilities: null
+    property var parameterController: null
 
     readonly property bool _hasCaps: capabilities !== null
 
@@ -22,6 +23,14 @@ VEGAPageShell {
         Layout.fillWidth: true
         title: qsTr("Motor output is disabled")
         message: qsTr("The bench firmware locks MOTOR_ENABLE at zero. Keep actuators disconnected.")
+    }
+
+    VEGASettingsCard {
+        activeVehicle: root.activeVehicle
+        parameterController: root.parameterController
+        title: qsTr("Mixer and output assignments")
+        subtitle: qsTr("Use a decimal map with four distinct output indices from 0 to 7. The default 12816 (0x3210) assigns outputs 1 through 4. These edits cannot start motors.")
+        names: ["MIX_IDLE_US", "MIX_MIN_US", "MIX_MAX_US", "MOTOR_PWM_HZ", "MOTOR_MAP"]
     }
 
     VEGACard {

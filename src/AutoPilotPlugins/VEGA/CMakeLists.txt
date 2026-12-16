@@ -51,6 +51,7 @@ qt_add_qml_module(
         VEGAPageHeader.qml
         VEGAPageShell.qml
         VEGAParamRowEditor.qml
+        VEGASettingsCard.qml
         VEGAParametersPage.qml
         VEGAPhaseNoticeBanner.qml
         VEGAPowerPage.qml

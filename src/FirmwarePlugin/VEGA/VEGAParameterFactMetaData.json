@@ -110,15 +110,22 @@
       "type": "Int32",
       "group": "Calibration Metadata",
       "category": "Sensors",
-      "default": 0,
+      "default": 1,
       "min": 0,
-      "max": 0,
+      "max": 1,
       "decimalPlaces": 0,
       "readOnly": true,
-      "shortDesc": "Magnetometer support flag",
-      "longDesc": "Read-only flag indicating whether magnetometer integration is active in firmware (0 = unsupported).",
+      "shortDesc": "Compass driver",
+      "longDesc": "HMC5883L driver availability. Actual presence and health come from SYS_STATUS.",
       "values": [
-        { "value": 0, "description": "Unsupported" }
+        {
+          "value": 0,
+          "description": "Disabled in this firmware profile"
+        },
+        {
+          "value": 1,
+          "description": "HMC5883L driver available"
+        }
       ]
     },
     {
@@ -134,7 +141,10 @@
       "shortDesc": "RAM-only parameter storage flag",
       "longDesc": "Read-only flag indicating parameters are volatile in RAM and reset on reboot.",
       "values": [
-        { "value": 1, "description": "Volatile (RAM-only)" }
+        {
+          "value": 1,
+          "description": "Volatile (RAM-only)"
+        }
       ]
     },
     {
@@ -185,8 +195,14 @@
       "shortDesc": "Accelerometer median filter enable",
       "longDesc": "Enable 3-sample median pre-filter on accelerometer readings (RAM-only).",
       "values": [
-        { "value": 0, "description": "Disabled" },
-        { "value": 1, "description": "Enabled" }
+        {
+          "value": 0,
+          "description": "Disabled"
+        },
+        {
+          "value": 1,
+          "description": "Enabled"
+        }
       ]
     },
     {
@@ -201,8 +217,14 @@
       "shortDesc": "Gyroscope median filter enable",
       "longDesc": "Enable 3-sample median pre-filter on gyroscope readings (RAM-only).",
       "values": [
-        { "value": 0, "description": "Disabled" },
-        { "value": 1, "description": "Enabled" }
+        {
+          "value": 0,
+          "description": "Disabled"
+        },
+        {
+          "value": 1,
+          "description": "Enabled"
+        }
       ]
     },
     {
@@ -317,8 +339,14 @@
       "shortDesc": "Barometer pressure median filter enable",
       "longDesc": "Enable 3-sample median pre-filter on barometric pressure readings (RAM-only).",
       "values": [
-        { "value": 0, "description": "Disabled" },
-        { "value": 1, "description": "Enabled" }
+        {
+          "value": 0,
+          "description": "Disabled"
+        },
+        {
+          "value": 1,
+          "description": "Enabled"
+        }
       ]
     },
     {
@@ -580,13 +608,13 @@
       "group": "Scheduling",
       "category": "System",
       "default": 500,
-      "min": 500,
-      "max": 500,
+      "min": 100,
+      "max": 3000,
       "decimalPlaces": 0,
       "units": "ms",
-      "readOnly": true,
-      "shortDesc": "Status LED blink period",
-      "longDesc": "Read-only status LED toggle period in milliseconds (LED_BLINK_PERIOD_MS)."
+      "readOnly": false,
+      "shortDesc": "Status LED toggle interval",
+      "longDesc": "Time in milliseconds between changes of the status LED. A full on and off cycle takes twice this interval."
     },
     {
       "name": "BARO_POLL_MS",
@@ -682,7 +710,10 @@
       "shortDesc": "Frame class (RAM-only metadata)",
       "longDesc": "Configured airframe class metadata in RAM. Only Quad (1) is supported by current VEGA ARIES firmware; resets on reboot.",
       "values": [
-        { "value": 1, "description": "Quad" }
+        {
+          "value": 1,
+          "description": "Quad"
+        }
       ]
     },
     {
@@ -698,8 +729,14 @@
       "shortDesc": "Frame type (RAM-only metadata)",
       "longDesc": "Configured quadrotor geometry metadata in RAM (Plus or X). Resets on reboot; no motor output path is wired.",
       "values": [
-        { "value": 0, "description": "Plus" },
-        { "value": 1, "description": "X" }
+        {
+          "value": 0,
+          "description": "Plus"
+        },
+        {
+          "value": 1,
+          "description": "X"
+        }
       ]
     },
     {
@@ -1165,161 +1202,161 @@
     {
       "name": "PID_ROLL_KP_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Roll proportional gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Roll proportional gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_ROLL_KI_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Roll integral gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Roll integral gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_ROLL_KD_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Roll derivative gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Roll derivative gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_PITCH_KP_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Pitch proportional gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Pitch proportional gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_PITCH_KI_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Pitch integral gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Pitch integral gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_PITCH_KD_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Pitch derivative gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Pitch derivative gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_YAW_KP_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Yaw proportional gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Yaw proportional gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_YAW_KI_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Yaw integral gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Yaw integral gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "PID_YAW_KD_MP",
       "type": "Int32",
-      "group": "Inactive Flight Tuning",
+      "group": "PID Tuning",
       "category": "Flight",
       "default": 0,
       "min": 0,
       "max": 50000,
       "decimalPlaces": 0,
-      "readOnly": true,
-      "shortDesc": "Yaw derivative gain (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no active PID flight-control or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Yaw derivative gain",
+      "longDesc": "Stores the gain in board RAM for bench configuration. This profile does not run a flight controller."
     },
     {
       "name": "MIX_IDLE_US",
       "type": "Int32",
-      "group": "Inactive Mixer",
+      "group": "Mixer",
       "category": "Flight",
       "default": 1000,
       "min": 900,
       "max": 1200,
       "decimalPlaces": 0,
       "units": "us",
-      "readOnly": true,
-      "shortDesc": "Mixer idle pulse width (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no operational PWM or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Mixer idle pulse width",
+      "longDesc": "Stores a pulse width in RAM for bench configuration. Outputs remain disabled."
     },
     {
       "name": "MIX_MIN_US",
       "type": "Int32",
-      "group": "Inactive Mixer",
+      "group": "Mixer",
       "category": "Flight",
       "default": 1100,
       "min": 1000,
       "max": 1400,
       "decimalPlaces": 0,
       "units": "us",
-      "readOnly": true,
-      "shortDesc": "Mixer minimum pulse width (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no operational PWM or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Mixer minimum pulse width",
+      "longDesc": "Stores a pulse width in RAM for bench configuration. Outputs remain disabled."
     },
     {
       "name": "MIX_MAX_US",
       "type": "Int32",
-      "group": "Inactive Mixer",
+      "group": "Mixer",
       "category": "Flight",
       "default": 1900,
       "min": 1500,
       "max": 2100,
       "decimalPlaces": 0,
       "units": "us",
-      "readOnly": true,
-      "shortDesc": "Mixer maximum pulse width (inactive)",
-      "longDesc": "RAM parameter only. The current firmware has no operational PWM or motor-output path; shown read-only."
+      "readOnly": false,
+      "shortDesc": "Mixer maximum pulse width",
+      "longDesc": "Stores a pulse width in RAM for bench configuration. Outputs remain disabled."
     },
     {
       "name": "MAV_SYS_ID",
@@ -1426,6 +1463,438 @@
       "readOnly": false,
       "shortDesc": "Motor output channel map",
       "longDesc": "RAM-only packed four-nibble map for the four motor PWM channels."
+    },
+    {
+      "name": "CFG_PROFILE",
+      "type": "Int32",
+      "group": "Board Hardware",
+      "category": "System",
+      "default": 0,
+      "min": 0,
+      "max": 3,
+      "decimalPlaces": 0,
+      "shortDesc": "Firmware profile",
+      "longDesc": "Built-in peripheral assignment. USB-only skips the external sensor and flight loops.",
+      "readOnly": true,
+      "values": [
+        {
+          "value": 0,
+          "description": "GPS on UART1"
+        },
+        {
+          "value": 1,
+          "description": "SBUS on UART1 and radio on UART2"
+        },
+        {
+          "value": 2,
+          "description": "GPS on UART1 and SBUS on UART2"
+        },
+        {
+          "value": 3,
+          "description": "USB-only configuration"
+        }
+      ]
+    },
+    {
+      "name": "RC_MAP",
+      "type": "Int32",
+      "group": "Radio",
+      "category": "System",
+      "default": 12816,
+      "min": 0,
+      "max": 65535,
+      "decimalPlaces": 0,
+      "shortDesc": "Receiver channel mapping",
+      "longDesc": "Four unique channel indices, starting at zero, packed from the lowest nibble as roll, pitch, throttle and yaw. The mode channel must be separate."
+    },
+    {
+      "name": "MODE_CH",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 5,
+      "min": 1,
+      "max": 16,
+      "decimalPlaces": 0,
+      "shortDesc": "Mode switch channel",
+      "longDesc": "Choose a one-based channel outside the four pilot channels. The preview requires a live SBUS receiver."
+    },
+    {
+      "name": "MODE_SLOT1",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 0,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 1",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "MODE_SLOT2",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 1,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 2",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "MODE_SLOT3",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 2,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 3",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "MODE_SLOT4",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 3,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 4",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "MODE_SLOT5",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 4,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 5",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "MODE_SLOT6",
+      "type": "Int32",
+      "group": "Flight Modes",
+      "category": "System",
+      "default": 8,
+      "min": 0,
+      "max": 8,
+      "decimalPlaces": 0,
+      "shortDesc": "Position 6",
+      "longDesc": "Preview assignment stored on the board. Does not change the active flight mode.",
+      "values": [
+        {
+          "value": 0,
+          "description": "Stabilize"
+        },
+        {
+          "value": 1,
+          "description": "Alt Hold"
+        },
+        {
+          "value": 2,
+          "description": "Loiter"
+        },
+        {
+          "value": 3,
+          "description": "RTL"
+        },
+        {
+          "value": 4,
+          "description": "Land"
+        },
+        {
+          "value": 5,
+          "description": "Takeoff"
+        },
+        {
+          "value": 6,
+          "description": "Manual"
+        },
+        {
+          "value": 7,
+          "description": "Guided"
+        },
+        {
+          "value": 8,
+          "description": "Auto"
+        }
+      ]
+    },
+    {
+      "name": "LINK_WARN_MS",
+      "type": "Int32",
+      "group": "Safety",
+      "category": "System",
+      "default": 5000,
+      "min": 2000,
+      "max": 60000,
+      "decimalPlaces": 0,
+      "shortDesc": "GCS heartbeat timeout",
+      "longDesc": "After receiving a ground station heartbeat, report a warning after this much silence and report recovery when heartbeats resume.",
+      "units": "ms"
+    },
+    {
+      "name": "PLAN_MAX_ALT",
+      "type": "Int32",
+      "group": "Mission",
+      "category": "Flight",
+      "default": 0,
+      "min": 0,
+      "max": 10000,
+      "decimalPlaces": 0,
+      "shortDesc": "Maximum relative altitude",
+      "longDesc": "Reject new uploads exceeding this relative altitude. Zero disables this check. The check runs at upload time only.",
+      "units": "m"
+    },
+    {
+      "name": "PLAN_MAX_ITEMS",
+      "type": "Int32",
+      "group": "Mission",
+      "category": "Flight",
+      "default": 50,
+      "min": 1,
+      "max": 50,
+      "decimalPlaces": 0,
+      "shortDesc": "Maximum mission items",
+      "longDesc": "Limits the number of items in a new mission upload, including any generated commands."
+    },
+    {
+      "name": "MAG_BIAS_X_MG",
+      "type": "Int32",
+      "group": "Compass",
+      "category": "Sensors",
+      "default": 0,
+      "min": -2000,
+      "max": 2000,
+      "decimalPlaces": 0,
+      "shortDesc": "Compass X offset",
+      "longDesc": "Offset in milligauss subtracted from external HMC5883L measurements. The USB-only profile stores this value without sampling a sensor.",
+      "units": "mG"
+    },
+    {
+      "name": "MAG_BIAS_Y_MG",
+      "type": "Int32",
+      "group": "Compass",
+      "category": "Sensors",
+      "default": 0,
+      "min": -2000,
+      "max": 2000,
+      "decimalPlaces": 0,
+      "shortDesc": "Compass Y offset",
+      "longDesc": "Offset in milligauss subtracted from external HMC5883L measurements. The USB-only profile stores this value without sampling a sensor.",
+      "units": "mG"
+    },
+    {
+      "name": "MAG_BIAS_Z_MG",
+      "type": "Int32",
+      "group": "Compass",
+      "category": "Sensors",
+      "default": 0,
+      "min": -2000,
+      "max": 2000,
+      "decimalPlaces": 0,
+      "shortDesc": "Compass Z offset",
+      "longDesc": "Offset in milligauss subtracted from external HMC5883L measurements. The USB-only profile stores this value without sampling a sensor.",
+      "units": "mG"
     }
   ]
 }

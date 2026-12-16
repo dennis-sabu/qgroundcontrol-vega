@@ -173,20 +173,20 @@ void VEGAVehicleConfigUITest::_testVegaParameterBrowserAndFiltering()
             QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaParams_root"), 3000));
             QVERIFY(findVisibleItem(_rootItem, QStringLiteral("vegaParams_ramWarningBanner"), 3000));
 
-            // Confirm all 108 parameters exposed in filtered list initially
-            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 108, 3000);
+            // Confirm all 123 parameters exposed in filtered list initially
+            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 123, 3000);
             QQuickItem* const countLabel = findVisibleItem(_rootItem, QStringLiteral("vegaParams_countLabel"), 3000);
             QVERIFY(countLabel);
-            QVERIFY(countLabel->property("text").toString().contains(QStringLiteral("108 of 108")));
+            QVERIFY(countLabel->property("text").toString().contains(QStringLiteral("123 of 123")));
 
             // Search filtering via search bar
             QVERIFY(clickButton(QStringLiteral("vegaParams_searchField")));
             typeTextIntoWindow(_window, QStringLiteral("BARO_POLL_MS"));
             QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 1, 3000);
 
-            // Clear filters restores all 108
+            // Clear filters restores all 123
             QVERIFY(clickButton(QStringLiteral("vegaParams_clearFiltersButton")));
-            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 108, 3000);
+            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 123, 3000);
 
             // Category + Editable filter verification
             ctrl->setCategoryFilter(QStringLiteral("Frame"));
@@ -195,7 +195,7 @@ void VEGAVehicleConfigUITest::_testVegaParameterBrowserAndFiltering()
             ctrl->setEditableFilter(QStringLiteral("Read-Only"));
             QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 42, 3000);
             QVERIFY(clickButton(QStringLiteral("vegaParams_clearFiltersButton")));
-            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 108, 3000);
+            QTRY_COMPARE_WITH_TIMEOUT(ctrl->parameterModel()->rowCount(), 123, 3000);
 
             // Read-only parameter detail pane disables editing & apply
             QVERIFY(clickButtonScrolled(QStringLiteral("vegaParams_row_SYS_CLK_HZ"),
@@ -406,7 +406,7 @@ void VEGAVehicleConfigUITest::_testVegaPhase3PagesAndControls()
                 findVisibleItemScrolled(QStringLiteral("vegaSensors_magBadge"), QStringLiteral("vegaSensors_root"));
             QVERIFY(magBadge);
             QCOMPARE(magBadge->property("capabilityState").toInt(),
-                     static_cast<int>(VEGACapabilityModel::CapabilityState::Unsupported));
+                     static_cast<int>(VEGACapabilityModel::CapabilityState::NotDetected));
 
             QVERIFY(
                 findVisibleItemScrolled(QStringLiteral("vegaSensors_btnGyroCal"), QStringLiteral("vegaSensors_root")));

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <tuple>
 
 #include <QtCore/QtNumeric>
 
@@ -28,7 +29,8 @@ bool isWatchedVegaParam(const QString& name)
            name == QLatin1String("MAG_SUPPORTED") || name == QLatin1String("CAL_VOLATILE") ||
            name == QLatin1String("CAL_SCHEMA") || name == QLatin1String("RC_ENABLE") ||
            name == QLatin1String("RC_UART") || name == QLatin1String("RC_BAUD") ||
-           name == QLatin1String("RC_PROTO_CAP");
+           name == QLatin1String("RC_PROTO_CAP") || name == QLatin1String("CFG_PROFILE") ||
+           name == QLatin1String("BATT_PRES_MV") || name == QLatin1String("PID_ROLL_KP_MP");
 }
 
 QString gnssFixTypeToString(int fixType)
@@ -171,6 +173,9 @@ void VEGACapabilityModel::_connectVehicleSignals()
         _connectWatchedParameter(QStringLiteral("FRAME_CLASS"));
         _connectWatchedParameter(QStringLiteral("FRAME_TYPE"));
         _connectWatchedParameter(QStringLiteral("MAG_SUPPORTED"));
+        _connectWatchedParameter(QStringLiteral("CFG_PROFILE"));
+        _connectWatchedParameter(QStringLiteral("BATT_PRES_MV"));
+        _connectWatchedParameter(QStringLiteral("PID_ROLL_KP_MP"));
         _connectWatchedParameter(QStringLiteral("CAL_VOLATILE"));
         _connectWatchedParameter(QStringLiteral("CAL_SCHEMA"));
         _connectWatchedParameter(QStringLiteral("RC_ENABLE"));
@@ -202,6 +207,9 @@ void VEGACapabilityModel::_onParametersReadyChanged(bool ready)
     _connectWatchedParameter(QStringLiteral("FRAME_CLASS"));
     _connectWatchedParameter(QStringLiteral("FRAME_TYPE"));
     _connectWatchedParameter(QStringLiteral("MAG_SUPPORTED"));
+    _connectWatchedParameter(QStringLiteral("CFG_PROFILE"));
+    _connectWatchedParameter(QStringLiteral("BATT_PRES_MV"));
+    _connectWatchedParameter(QStringLiteral("PID_ROLL_KP_MP"));
     _connectWatchedParameter(QStringLiteral("CAL_VOLATILE"));
     _connectWatchedParameter(QStringLiteral("CAL_SCHEMA"));
     _connectWatchedParameter(QStringLiteral("RC_ENABLE"));
@@ -373,7 +381,9 @@ void VEGACapabilityModel::_onMavlinkMessageReceived(const mavlink_message_t& mes
         mavlink_sys_status_t sysStatus{};
         mavlink_msg_sys_status_decode(&message, &sysStatus);
 
-        const bool nextVoltageValid = (sysStatus.voltage_battery != UINT16_MAX) && (sysStatus.voltage_battery >= 500U);
+        const int minimumMv = _readWatchedParamInt(QStringLiteral("BATT_PRES_MV"), 500);
+        const bool nextVoltageValid = (sysStatus.voltage_battery != UINT16_MAX) && (sysStatus.voltage_battery > 0) &&
+                                      (sysStatus.voltage_battery >= minimumMv);
         const double nextVoltageV = nextVoltageValid ? (static_cast<double>(sysStatus.voltage_battery) / 1000.0) : 0.0;
         const bool nextCurrentKnown = (sysStatus.current_battery != -1);
         const bool nextPercentKnown = (sysStatus.battery_remaining >= 0) && (sysStatus.battery_remaining <= 100);
@@ -425,7 +435,7 @@ void VEGACapabilityModel::_evaluate()
     }
 
     // Snapshot previous values so we only emit capabilitiesChanged() when something actually changed
-    const auto oldTuple = std::tie(
+    const auto currentValues = std::tie(
         _connectionState, _connectionDetail, _firmwareIdentityState, _firmwareIdentityString, _firmwareVersionString,
         _mavlinkCapabilitiesSummary, _parametersState, _parametersDetail, _parameterCount, _parametersVolatile,
         _frameParamState, _frameOperationalState, _frameClassValue, _frameClassLabel, _frameTypeValue, _frameTypeLabel,
@@ -435,7 +445,10 @@ void VEGACapabilityModel::_evaluate()
         _rcChannelCount, _flightModesState, _flightModesDetail, _currentFlightModeLabel, _motorOutputState,
         _motorOutputDetail, _armingState, _armingDetail, _sysHealthState, _sysHealthDetail, _missionState,
         _missionDetail, _tuningState, _tuningDetail);
-    const auto prevSnapshot = oldTuple;
+    // Copy the values. Copying a tuple of references would alias the new state
+    // and suppress every change notification to the configuration pages.
+    const auto previousValues =
+        std::apply([](const auto&... values) { return std::make_tuple(values...); }, currentValues);
 
     // 1. Link & Connection
     VehicleLinkManager* const linkMgr = _vehicle->vehicleLinkManager();
@@ -658,6 +671,9 @@ void VEGACapabilityModel::_evaluate()
             _magState = CapabilityState::NotDetected;
             _magDetail = tr("3D magnetometer present but reporting unhealthy");
         }
+    } else if (_readWatchedParamInt(QStringLiteral("CFG_PROFILE")) == 3) {
+        _magState = CapabilityState::NotDetected;
+        _magDetail = tr("USB configuration mode skips the external compass. No measurements are available.");
     } else if (magParamUnsupported) {
         _magState = CapabilityState::Unsupported;
         _magDetail = tr("Magnetometer is not integrated in current firmware (MAG_SUPPORTED = 0)");
@@ -686,7 +702,8 @@ void VEGACapabilityModel::_evaluate()
         const double c = _watchedBattery->current() ? _watchedBattery->current()->rawValue().toDouble() : qQNaN();
         const double pct =
             _watchedBattery->percentRemaining() ? _watchedBattery->percentRemaining()->rawValue().toDouble() : qQNaN();
-        if (!_batteryVoltageKnown && qIsFinite(v) && (v >= 0.5)) {
+        if (!_batteryVoltageKnown && qIsFinite(v) && (v > 0.0) &&
+            (v * 1000.0 >= _readWatchedParamInt(QStringLiteral("BATT_PRES_MV"), 500))) {
             _batteryVoltageKnown = true;
             _batteryVoltageV = v;
         }
@@ -814,10 +831,15 @@ void VEGACapabilityModel::_evaluate()
     }
 
     // 11. Tuning
-    _tuningState = CapabilityState::Unsupported;
-    _tuningDetail = tr("Flight-control PID and rate tuning parameters are not exposed by current firmware");
+    if (_readWatchedParamInt(QStringLiteral("PID_ROLL_KP_MP")) >= 0) {
+        _tuningState = CapabilityState::Supported;
+        _tuningDetail = tr("Estimator and PID settings can be stored in RAM. Bench outputs remain disabled.");
+    } else {
+        _tuningState = CapabilityState::Unknown;
+        _tuningDetail = tr("Waiting for tuning parameters from the board");
+    }
 
-    if (oldTuple != prevSnapshot) {
+    if (currentValues != previousValues) {
         emit capabilitiesChanged();
     }
 }

@@ -5,7 +5,9 @@
 #include <QtCore/QList>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
+#include <QtCore/QSet>
 #include <QtCore/QString>
+#include <QtCore/QTimer>
 #include <QtCore/QStringList>
 #include <QtCore/QVariantList>
 #include <QtQmlIntegration/QtQmlIntegration>
@@ -267,7 +269,7 @@ public:
 
     QStringList missingParameterNames() const { return _missingParameterNames; }
 
-    bool writeInProgress() const { return _writeInProgress; }
+    bool writeInProgress() const { return _writeInProgress || !_draftQueue.isEmpty(); }
 
     QString activeWriteParameter() const { return _pendingParamName; }
 
@@ -309,6 +311,9 @@ public:
     Q_INVOKABLE bool applyParameterValue(const QString& name, const QString& rawText);
     Q_INVOKABLE bool retryWrite(const QString& name);
     Q_INVOKABLE void refreshParameters();
+    Q_INVOKABLE void saveLocalProfile();
+    Q_INVOKABLE void stageLocalProfile();
+    Q_INVOKABLE void writeDrafts();
     Q_INVOKABLE void clearFilters();
 
 signals:
@@ -331,6 +336,8 @@ private slots:
     void _onMavlinkMessageReceived(const mavlink_message_t& message);
 
 private:
+    void _requestReadback();
+    void _writeNextDraft();
     void _loadMetadataCatalog();
     void _connectVehicleSignals();
     void _syncAllFromParameterManager();
@@ -361,6 +368,10 @@ private:
     QSet<QString> _refreshPendingNames;
     bool _refreshCycleActive = false;
 
+    QTimer _readbackTimer;
+    QTimer _refreshTimer;
+    int _readbackAttempts = 0;
+    QHash<QString, QString> _draftQueue;
     bool _writeInProgress = false;
     bool _suppressFactVehicleUpdate = false;
     QString _pendingParamName;
